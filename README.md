@@ -10,6 +10,12 @@ An independent, scores-first college athletics scoreboard for all divisions. Thi
 - Responsive light/dark interface, sport/division filters, favorites, search, and game detail modal
 - PWA manifest
 
+## GitHub Pages deployment
+
+The frontend is configured as a static project site at `https://craftyrobott.github.io/score/`. Every push to `main` runs `.github/workflows/deploy-pages.yml`, builds the Vite app, and deploys `dist/` to GitHub Pages. The hosted build intentionally uses demo data until direct browser access to a live-score provider is verified; GitHub Pages cannot run the Express server.
+
+If Pages has not been enabled for this repository yet, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then check the **Actions** tab for the deployment URL.
+
 ## Run locally
 
 Requirements: Node.js 20.19+ or 22.12+ and npm.
@@ -22,7 +28,7 @@ npm.cmd run dev
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173). Demo mode is the default.
 
-Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. The upstream API is an unofficial community project; coverage varies and should not be treated as a guaranteed production data source.
+Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. The hosted GitHub Pages build remains in demo mode because the static host cannot run the Express proxy. The upstream API is an unofficial community project; coverage varies and should not be treated as a guaranteed production data source.
 
 ## Menu Studio architecture
 
