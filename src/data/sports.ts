@@ -29,4 +29,4 @@ export const divisionsBySport: Record<string, string[]> = {
   default: ["D1", "D2", "D3"]
 };
 
-export const apiDivision = (sport: SportId, division: string) => division.toLowerCase();
+export const apiDivision = (division: string) => division.toLowerCase();
