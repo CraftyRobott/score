@@ -24,6 +24,20 @@ Open the Vite URL shown in the terminal (normally http://localhost:5173). Demo m
 
 Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. The upstream API is an unofficial community project; coverage varies and should not be treated as a guaranteed production data source.
 
+## Menu Studio architecture
+
+The first shared renderer is now in `src/layouts/MenuRenderer.tsx`. The active scoreboard game-card collection is rendered from `src/layouts/scoreboardCards.layout.json`, so its layout-level styles are data-driven instead of being duplicated in the app page. The schema is defined in `src/layouts/types.ts`.
+
+The next editor milestone is a visual layer tree and inspector that edits these same JSON documents. The current game-card internals are still a built-in renderer component; exposing their internal team rows and controls as independently editable layers is planned follow-up work.
+
+### Design rules
+
+- Keep scoreboard fetching and state in the app/data layer, never in visual components.
+- Layout documents contain data only, not executable JavaScript.
+- Bindings are property paths into a typed preview context.
+- Stable node IDs support selection, undo/redo, and layer operations.
+- App preview and editor preview must use the same renderer.
+
 ## Architecture direction: editor-first menus
 
 The menu system is being designed around a strict separation between **application data**, **screen layout**, and **rendering**. The scoreboard provides typed game/team data; a layout describes visual structure and styling; a renderer combines the two. The planned Menu Studio will edit layouts visually and export/import portable JSON design files. Menu components should never own score-fetching or game-state logic.
