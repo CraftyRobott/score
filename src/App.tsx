@@ -50,7 +50,7 @@ export default function App() {
           await new Promise(resolve => setTimeout(resolve, 180));
           if (!cancelled) setGames(getDemoGames(sport, division));
         } else {
-          const response = await fetch(`/api/scoreboard/${sport}/${apiDivision(sport, division)}`);
+          const response = await fetch(`/api/scoreboard/${sport}/${apiDivision(division)}`);
           if (!response.ok) throw new Error(`Score provider returned ${response.status}`);
           const raw = await response.json();
           if (!cancelled) setGames(normalizeNCAA(raw, sport, division));
