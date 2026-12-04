@@ -12,7 +12,7 @@ import gameCardsLayout from "./layouts/scoreboardCards.layout.json";
 import type { LayoutDocument } from "./layouts/types";
 
 const DATA_MODE = import.meta.env.VITE_DATA_MODE || "demo";
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\\/$/, "");
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
