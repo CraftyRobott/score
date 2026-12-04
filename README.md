@@ -12,7 +12,7 @@ An independent, scores-first college athletics scoreboard for all divisions. Thi
 
 ## GitHub Pages deployment
 
-The frontend is configured as a static project site at `https://craftyrobott.github.io/score/`. Every push to `main` runs `.github/workflows/deploy-pages.yml`, builds the Vite app, and deploys `dist/` to GitHub Pages. The hosted build intentionally uses demo data until direct browser access to a live-score provider is verified; GitHub Pages cannot run the Express server.
+The frontend is configured as a static project site at `https://craftyrobott.github.io/score/`. Every push to `main` runs `.github/workflows/deploy-pages.yml`, builds the Vite app, and deploys `dist/` to GitHub Pages. The site can use demo data or a separately deployed Cloudflare Worker for live NCAA scoreboard data; GitHub Pages itself cannot run the Express server.
 
 If Pages has not been enabled for this repository yet, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then check the **Actions** tab for the deployment URL.
 
@@ -28,7 +28,12 @@ npm.cmd run dev
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173). Demo mode is the default.
 
-Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. The hosted GitHub Pages build remains in demo mode because the static host cannot run the Express proxy. The upstream API is an unofficial community project; coverage varies and should not be treated as a guaranteed production data source.
+Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. For the hosted site, deploy the Worker in `worker/` with `npx wrangler login` and `npx wrangler deploy`. Then add these repository Actions variables under **Settings → Secrets and variables → Actions → Variables**:
+
+- `VITE_DATA_MODE` = `ncaa`
+- `VITE_API_BASE_URL` = the Worker URL, for example `https://college-scores-api.<your-subdomain>.workers.dev`
+
+The Pages workflow reads these variables at build time. Leave `VITE_DATA_MODE` unset (or set it to `demo`) until the Worker has been deployed and its `/api/health` endpoint responds successfully. The Worker only allows browser origins from the production Pages site and local Vite development servers, validates sport/division paths, and caches each scoreboard response for 30 seconds. The upstream is an unofficial community project; coverage and uptime are not guaranteed.
 
 ## Menu Studio architecture
 
