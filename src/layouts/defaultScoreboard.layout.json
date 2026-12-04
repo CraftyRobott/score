@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "id": "college-scores-main",
+  "name": "Main Scoreboard",
+  "description": "Starter layout document. The current app UI is still being migrated to the shared renderer.",
+  "canvas": {
+    "width": 390,
+    "minHeight": 844
+  },
+  "themes": {
+    "light": {
+      "name": "Light",
+      "tokens": {
+        "background": "#f2f3ed",
+        "surface": "#ffffff",
+        "text": "#17221b",
+        "muted": "#657269",
+        "accent": "#527b1f",
+        "line": "#dfe4da"
+      }
+    },
+    "dark": {
+      "name": "Dark",
+      "tokens": {
+        "background": "#101915",
+        "surface": "#17221c",
+        "text": "#e9eee8",
+        "muted": "#94a398",
+        "accent": "#c5f36a",
+        "line": "#2a3a30"
+      }
+    }
+  },
+  "root": {
+    "id": "screen-scoreboard",
+    "type": "screen",
+    "name": "Scoreboard Screen",
+    "style": {
+      "width": "fill",
+      "direction": "column",
+      "background": "token.background",
+      "padding": 16,
+      "gap": 16
+    },
+    "children": [
+      {
+        "id": "header-brand",
+        "type": "container",
+        "name": "Header",
+        "style": {
+          "height": 56,
+          "direction": "row",
+          "align": "center",
+          "justify": "between"
+        },
+        "children": [
+          {
+            "id": "brand-title",
+            "type": "text",
+            "name": "Brand",
+            "text": "COLLEGE / SCORES",
+            "style": {
+              "fontSize": 20,
+              "fontWeight": 800,
+              "color": "token.text"
+            }
+          },
+          {
+            "id": "theme-action",
+            "type": "button",
+            "name": "Theme Toggle",
+            "text": "Theme",
+            "props": {
+              "action": "toggle-theme"
+            }
+          }
+        ]
+      },
+      {
+        "id": "scoreboard-title",
+        "type": "text",
+        "name": "Screen Title",
+        "text": "Today's games",
+        "style": {
+          "fontSize": 32,
+          "fontWeight": 800,
+          "color": "token.text"
+        }
+      },
+      {
+        "id": "sport-tabs",
+        "type": "tabs",
+        "name": "Sport Selector",
+        "binding": "sports",
+        "props": {
+          "selectedBinding": "selectedSport"
+        }
+      },
+      {
+        "id": "game-list",
+        "type": "scoreboard-list",
+        "name": "Games",
+        "binding": "games",
+        "props": {
+          "itemComponent": "game-card"
+        }
+      }
+    ]
+  }
+}
