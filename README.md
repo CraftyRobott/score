@@ -1,0 +1,53 @@
+# College Scores
+
+An independent, scores-first college athletics scoreboard for all divisions. This project is not affiliated with the NCAA.
+
+## Current starter
+
+- React 19 + TypeScript + Vite frontend
+- Express proxy for an unofficial NCAA community scoreboard API
+- Demo scoreboard data so the interface works without a provider
+- Responsive light/dark interface, sport/division filters, favorites, search, and game detail modal
+- PWA manifest
+
+## Run locally
+
+Requirements: Node.js 20.19+ or 22.12+ and npm.
+
+```powershell
+npm.cmd install
+Copy-Item .env.example .env
+npm.cmd run dev
+```
+
+Open the Vite URL shown in the terminal (normally http://localhost:5173). Demo mode is the default.
+
+Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. The upstream API is an unofficial community project; coverage varies and should not be treated as a guaranteed production data source.
+
+## Architecture direction: editor-first menus
+
+The menu system is being designed around a strict separation between **application data**, **screen layout**, and **rendering**. The scoreboard provides typed game/team data; a layout describes visual structure and styling; a renderer combines the two. The planned Menu Studio will edit layouts visually and export/import portable JSON design files. Menu components should never own score-fetching or game-state logic.
+
+Planned editor capabilities:
+
+- Responsive canvas previews for phone, tablet, and desktop
+- Component/layer tree with reorder, visibility, lock, and grouping
+- Reusable components for navigation, headers, score cards, tabs, text, images, and containers
+- Inspector controls for sizing, spacing, typography, color, borders, alignment, and effects
+- Data bindings for team names, logos, scores, status, clock, and sport metadata
+- Light/dark theme tokens and JSON import/export
+
+## Important data notes
+
+- Demo scores are fictional and visibly labeled.
+- Sport/division options in the UI do not guarantee provider coverage.
+- Date navigation currently refreshes the selected scoreboard but the initial provider route is not yet date-aware.
+- Box scores, play-by-play, standings, rankings, conference/team pages, and verified coverage registry are follow-up work.
+
+## Next milestones
+
+1. Validate provider coverage across sports and divisions.
+2. Introduce a typed, data-driven screen/layout schema and renderer.
+3. Build Menu Studio against that same schema.
+4. Rebuild the scoreboard screens using editor-compatible components.
+5. Add date-aware scores, sport-specific score layouts, and deeper game data.
