@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "id": "scoreboard-game-cards",
+  "name": "Scoreboard Game Cards",
+  "description": "The active game-card collection layout rendered by the app and edited by Menu Studio.",
+  "canvas": {
+    "width": 390,
+    "minHeight": 500
+  },
+  "themes": {
+    "light": {
+      "name": "Light",
+      "tokens": {
+        "background": "#f2f3ed",
+        "surface": "#ffffff",
+        "text": "#17221b",
+        "muted": "#657269",
+        "accent": "#527b1f",
+        "line": "#dfe4da"
+      }
+    },
+    "dark": {
+      "name": "Dark",
+      "tokens": {
+        "background": "#101915",
+        "surface": "#17221c",
+        "text": "#e9eee8",
+        "muted": "#94a398",
+        "accent": "#c5f36a",
+        "line": "#2a3a30"
+      }
+    }
+  },
+  "root": {
+    "id": "live-scoreboard-list",
+    "type": "scoreboard-list",
+    "name": "Scoreboard Game List",
+    "binding": "games",
+    "style": {
+      "width": "fill",
+      "gap": 12
+    },
+    "itemStyle": {
+      "background": "token.surface",
+      "borderColor": "token.line",
+      "borderWidth": 1,
+      "radius": 9,
+      "padding": 0
+    }
+  }
+}
