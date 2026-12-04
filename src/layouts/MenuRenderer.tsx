@@ -64,6 +64,9 @@ function TeamScore({ game, side }: { game: Game; side: "home" | "away" }) {
 function GameCard({ game, context, style }: { game: Game; context: MenuRenderContext; style?: CSSProperties }) {
   const favoriteTeams = context.data.favoriteTeams as string[] | undefined;
   const favorite = Boolean(favoriteTeams?.includes(game.home.name) || favoriteTeams?.includes(game.away.name));
+  const contextLabel = game.status === "upcoming"
+    ? (game.startTime || game.statusText)
+    : "Box score";
   return <article className="game-card" style={style} onClick={() => context.actions?.selectGame?.(game)}>
     <div className="game-card-top"><div className="game-meta">
       {game.conference && <span className="conference">{game.conference}</span>}
@@ -71,7 +74,14 @@ function GameCard({ game, context, style }: { game: Game; context: MenuRenderCon
     </div>
     <button className={`icon-button favorite-button ${favorite ? "is-favorite" : ""}`} onClick={event => { event.stopPropagation(); context.actions?.toggleFavorite?.(game); }} aria-label="Toggle favorite">♥</button></div>
     <div className="game-main"><div className="teams"><TeamScore game={game} side="away"/><TeamScore game={game} side="home"/></div>
-      <div className="game-context">{game.status === "live" ? <><span>{game.period || "In progress"}</span>{game.clock && <span>{game.clock}</span></> : <span>{game.status === "upcoming" ? game.startTime || game.statusText : "Box score"}</span>}</div>
+      <div className="game-context">
+        {game.status === "live" ? (
+          <>
+            <span>{game.period || "In progress"}</span>
+            {game.clock ? <span>{game.clock}</span> : null}
+          </>
+        ) : <span>{contextLabel}</span>}
+      </div>
     </div>
     {game.isDemo && <div className="demo-note">SAMPLE GAME · NOT A REAL SCORE</div>}
   </article>;
