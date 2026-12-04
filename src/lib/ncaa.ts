@@ -27,7 +27,7 @@ function mapTeam(team: RawTeam | undefined): Team {
 
 export function normalizeNCAA(raw: RawResponse, sport: SportId, division: string): Game[] {
   return (raw.games || []).map((entry, index) => {
-    const g = entry.game || entry as RawGame;
+    const g: RawGame = "game" in entry ? (entry.game || {}) : entry;
     const state = (g.gameState || "").toLowerCase();
     let status: GameStatus = "upcoming";
     if (["live", "in", "ip"].includes(state)) status = "live";
