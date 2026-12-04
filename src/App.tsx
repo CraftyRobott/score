@@ -7,54 +7,14 @@ import type { Game, SportId } from "./types";
 import { sports, divisionsBySport, apiDivision } from "./data/sports";
 import { getDemoGames } from "./data/demoGames";
 import { normalizeNCAA } from "./lib/ncaa";
+import { MenuRenderer } from "./layouts/MenuRenderer";
+import gameCardsLayout from "./layouts/scoreboardCards.layout.json";
+import type { LayoutDocument } from "./layouts/types";
 
 const DATA_MODE = import.meta.env.VITE_DATA_MODE || "demo";
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
-}
-
-function TeamRow({ team, status }: { team: Game["away"]; status: Game["status"] }) {
-  return <div className={`team-row ${team.winner && status === "final" ? "winner" : ""}`}>
-    <div className="team-identity">
-      <div className="team-mark">{team.abbreviation.slice(0, 3)}</div>
-      <span className="team-name">{team.rank ? <span className="rank">#{team.rank}</span> : null}{team.name}</span>
-    </div>
-    <span className={`team-score ${team.winner && status === "final" ? "winning-score" : ""}`}>
-      {team.score ?? (status === "upcoming" ? "—" : "—")}
-    </span>
-  </div>;
-}
-
-function GameCard({ game, onSelect, favorite, onFavorite }: {
-  game: Game; onSelect: () => void; favorite: boolean; onFavorite: () => void;
-}) {
-  return <article className="game-card">
-    <div className="game-card-top">
-      <div className="game-meta">
-        {game.conference && <span className="conference">{game.conference}</span>}
-        <span className={`game-status ${game.status}`}>
-          {game.status === "live" && <span className="live-dot" />}
-          {game.statusText}
-        </span>
-      </div>
-      <button className={`icon-button favorite-button ${favorite ? "is-favorite" : ""}`} onClick={onFavorite} aria-label="Toggle favorite">
-        <Heart size={16} fill={favorite ? "currentColor" : "none"} />
-      </button>
-    </div>
-    <button className="game-main" onClick={onSelect}>
-      <div className="teams">
-        <TeamRow team={game.away} status={game.status} />
-        <TeamRow team={game.home} status={game.status} />
-      </div>
-      <div className="game-context">
-        {game.status === "live" ? <><span>{game.period || "In progress"}</span>{game.clock && <span>{game.clock}</span></> :
-          game.status === "upcoming" ? <span>{game.startTime || game.statusText}</span> : <span>Box score</span>}
-        <ChevronRight size={16} />
-      </div>
-    </button>
-    {game.isDemo && <div className="demo-note">SAMPLE GAME · NOT A REAL SCORE</div>}
-  </article>;
 }
 
 export default function App() {
@@ -229,11 +189,15 @@ export default function App() {
         {loading ? <div className="empty-state"><div className="loader"/><strong>Loading the scoreboard</strong><span>Fetching game data…</span></div> :
           error ? <div className="empty-state error-state"><Radio size={24}/><strong>Scores couldn't load</strong><span>{error}</span><button className="outline-button" onClick={() => setSelectedDate(new Date(selectedDate))}>Try again</button></div> :
           visibleGames.length === 0 ? <div className="empty-state"><Trophy size={25}/><strong>No games to show</strong><span>Try another sport, division, or date.</span></div> :
-          <div className="games-grid">
-            {visibleGames.map(game => <GameCard key={game.id} game={game} onSelect={() => setSelectedGame(game)}
-              favorite={favorites.includes(game.away.name) || favorites.includes(game.home.name)}
-              onFavorite={() => toggleFavorite(game)} />)}
-          </div>}
+          <MenuRenderer
+            document={gameCardsLayout as LayoutDocument}
+            data={{ games: visibleGames, favoriteTeams: favorites }}
+            actions={{
+              selectGame: (game) => setSelectedGame(game as Game),
+              toggleFavorite: (game) => toggleFavorite(game as Game)
+            }}
+            theme={theme}
+          />}
       </section>
 
       <section className="bottom-callout">
