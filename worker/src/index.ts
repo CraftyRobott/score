@@ -33,7 +33,7 @@ function respond(body: BodyInit | null, status: number, origin: string | null, e
 }
 
 export default {
-  async fetch(request: Request, env: unknown, ctx: ExecutionContext): Promise<Response> {
+  async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
 
@@ -95,7 +95,7 @@ export default {
       }
 
       const response = respond(body, 200, origin, headers);
-      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      await cache.put(cacheKey, response.clone());
       return response;
     } catch {
       return respond(JSON.stringify({ error: "Could not reach the NCAA data provider." }), 502, origin, {
