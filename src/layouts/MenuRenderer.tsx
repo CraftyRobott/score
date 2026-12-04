@@ -61,10 +61,10 @@ function TeamScore({ game, side }: { game: Game; side: "home" | "away" }) {
   </div>;
 }
 
-function GameCard({ game, context }: { game: Game; context: MenuRenderContext }) {
+function GameCard({ game, context, style }: { game: Game; context: MenuRenderContext; style?: CSSProperties }) {
   const favoriteTeams = context.data.favoriteTeams as string[] | undefined;
   const favorite = Boolean(favoriteTeams?.includes(game.home.name) || favoriteTeams?.includes(game.away.name));
-  return <article className="game-card" onClick={() => context.actions?.selectGame?.(game)}>
+  return <article className="game-card" style={style} onClick={() => context.actions?.selectGame?.(game)}>
     <div className="game-card-top"><div className="game-meta">
       {game.conference && <span className="conference">{game.conference}</span>}
       <span className={`game-status ${game.status}`}>{game.status === "live" && <span className="live-dot" />}{game.statusText}</span>
@@ -114,7 +114,7 @@ function RenderNode({ node, context, tokens }: { node: LayoutNode; context: Menu
     }
     case "scoreboard-list": {
       const games = Array.isArray(value) ? value as Game[] : [];
-      return <div data-layout-id={node.id} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:12,...style}}>{games.map(game=><GameCard key={game.id} game={game} context={context}/>)}</div>;
+      return <div data-layout-id={node.id} style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(280px,1fr))",gap:12,...style}}>{games.map(game=><GameCard key={game.id} game={game} context={context} style={toCss(node.itemStyle, tokens)}/>)}</div>;
     }
     case "game-card": {
       const game = value as Game | undefined;
