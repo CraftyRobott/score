@@ -68,6 +68,7 @@ export default {
     }
 
     if (url.pathname === "/api/schools-index") return proxyPath("schools-index", origin);
+    if (url.pathname === "/api/rankings/cfp") return proxyPath("rankings/football/fbs/college-football-playoff", origin);
     const scheduleParts = url.pathname.split("/").filter(Boolean);
     if (scheduleParts[0] === "api" && scheduleParts[1] === "schedule-alt" && scheduleParts.length === 5) {
       const [, , sport, division, year] = scheduleParts;
