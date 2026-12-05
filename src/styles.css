@@ -511,3 +511,10 @@ footer { border-top:3px solid var(--line); }
 .cfp-movement.new{color:#e7c875;font-size:7px}
 .rankings-footnote{padding:12px 2px;color:var(--muted);font-size:15px;line-height:1.5}
 @media(max-width:760px){.rankings-section{padding:24px 0 38px}.rankings-section .section-heading{align-items:stretch}.rankings-intro{align-items:flex-start;padding:11px}.rankings-intro strong{font-size:7px}.rankings-intro span{font-size:15px}.cfp-table-head,.cfp-row{grid-template-columns:43px minmax(0,1fr) 62px 55px;gap:6px;padding:10px 8px}.cfp-table-head{font-size:6px}.cfp-rank{font-size:10px}.cfp-school{font-size:19px}.cfp-record,.cfp-movement{font-size:6px}.cfp-movement svg{width:10px;height:10px}}
+
+
+/* AP / Coaches / CFP poll selector */
+.ranking-poll-tabs{display:flex;gap:7px;padding:8px;margin:15px 0;background:#0d1c31;border:3px solid #050f1e}
+.ranking-poll-tabs button{flex:1;padding:12px 10px;border:2px solid var(--line);background:var(--panel);color:var(--muted);font:8px 'Press Start 2P',monospace;box-shadow:2px 2px 0 rgba(0,0,0,.3)}
+.ranking-poll-tabs button.active{background:var(--accent);border-color:#d9ffc8;color:var(--accent-ink);box-shadow:2px 2px 0 #315e37}
+@media(max-width:760px){.ranking-poll-tabs{gap:5px;padding:6px}.ranking-poll-tabs button{padding:11px 5px;font-size:7px}}
