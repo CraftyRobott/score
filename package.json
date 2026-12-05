@@ -7,7 +7,9 @@
     "dev": "concurrently \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "vite --host 0.0.0.0",
     "dev:server": "node --watch server/index.js",
+    "dev:studio": "vite --config studio/vite.config.ts",
     "build": "tsc -b && vite build",
+    "build:studio": "tsc -p studio/tsconfig.json && vite build --config studio/vite.config.ts",
     "preview": "vite preview",
     "start": "node server/index.js"
   },

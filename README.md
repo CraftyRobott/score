@@ -12,9 +12,7 @@ An independent, scores-first college athletics scoreboard for all divisions. Thi
 
 ## GitHub Pages deployment
 
-The frontend is configured as a static project site at `https://craftyrobott.github.io/score/`. Every push to `main` runs `.github/workflows/deploy-pages.yml`, builds the Vite app, and deploys `dist/` to GitHub Pages. The site can use demo data or a separately deployed Cloudflare Worker for live NCAA scoreboard data; GitHub Pages itself cannot run the Express server.
-
-If Pages has not been enabled for this repository yet, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. Then check the **Actions** tab for the deployment URL.
+The frontend is configured as a static project site at `https://craftyrobott.github.io/score/`. Every push to `main` runs `.github/workflows/deploy-pages.yml`, builds the Vite app, and deploys `dist/` to GitHub Pages. The site uses the Cloudflare Worker for live NCAA scoreboard data; GitHub Pages itself cannot run the Express server.
 
 ## Run locally
 
@@ -28,51 +26,50 @@ npm.cmd run dev
 
 Open the Vite URL shown in the terminal (normally http://localhost:5173). Demo mode is the default.
 
-Set `VITE_DATA_MODE=ncaa` in `.env` to use the local Express proxy. The proxy caches each sport/division response for 30 seconds. For the hosted site, deploy the Worker in `worker/` with `npx wrangler login` and `npx wrangler deploy`. Then add these repository Actions variables under **Settings → Secrets and variables → Actions → Variables**:
+## Menu Studio (Windows design tool)
 
-- `VITE_DATA_MODE` = `ncaa`
-- `VITE_API_BASE_URL` = the Worker URL, for example `https://college-scores-api.<your-subdomain>.workers.dev`
+Menu Studio is a separate developer tool. It runs locally on Windows and is not part of the public scores website. It edits the same portable JSON layout documents consumed by the website renderer.
 
-The Pages workflow reads these variables at build time. Leave `VITE_DATA_MODE` unset (or set it to `demo`) until the Worker has been deployed and its `/api/health` endpoint responds successfully. The Worker only allows browser origins from the production Pages site and local Vite development servers, validates sport/division paths, and caches each scoreboard response for 30 seconds. The upstream is an unofficial community project; coverage and uptime are not guaranteed.
+**Quick start:**
 
-## Menu Studio architecture
+1. Install Node.js 22 LTS (if it is not already installed).
+2. Double-click `Start-Menu-Studio.bat` in the repository folder.
+3. On the first run, the script installs project dependencies. It then opens Menu Studio at http://localhost:4174.
+4. Use **Import** to open an existing `.layout.json` file, or start from the included Main Scoreboard layout.
+5. Use **Export JSON** to save a layout, then replace the matching file under `src/layouts/` when you want the website to use it.
 
-The first shared renderer is now in `src/layouts/MenuRenderer.tsx`. The active scoreboard game-card collection is rendered from `src/layouts/scoreboardCards.layout.json`, so its layout-level styles are data-driven instead of being duplicated in the app page. The schema is defined in `src/layouts/types.ts`.
+You can also launch it manually:
 
-The next editor milestone is a visual layer tree and inspector that edits these same JSON documents. The current game-card internals are still a built-in renderer component; exposing their internal team rows and controls as independently editable layers is planned follow-up work.
+```powershell
+npm.cmd install
+npm.cmd run dev:studio
+```
 
-### Design rules
+The first editor version includes a shared-renderer preview, phone/tablet/desktop canvas sizes, light/dark theme switching, a layer tree, component insertion, an inspector for common layout properties and theme tokens, layer ordering, undo/redo, and JSON import/export. Preview scores are sample data and do not make live API requests.
 
-- Keep scoreboard fetching and state in the app/data layer, never in visual components.
-- Layout documents contain data only, not executable JavaScript.
-- Bindings are property paths into a typed preview context.
-- Stable node IDs support selection, undo/redo, and layer operations.
-- App preview and editor preview must use the same renderer.
+### Shared layout architecture
 
-## Architecture direction: editor-first menus
+- Runtime renderer: `src/layouts/MenuRenderer.tsx`
+- Portable schema: `src/layouts/types.ts`
+- Starter screen: `src/layouts/defaultScoreboard.layout.json`
+- Game-card collection: `src/layouts/scoreboardCards.layout.json`
+- Editor: `studio/`
 
-The menu system is being designed around a strict separation between **application data**, **screen layout**, and **rendering**. The scoreboard provides typed game/team data; a layout describes visual structure and styling; a renderer combines the two. The planned Menu Studio will edit layouts visually and export/import portable JSON design files. Menu components should never own score-fetching or game-state logic.
+Layout files contain data only, never executable JavaScript. The app and editor use the same renderer so previews stay aligned with the live product. The game-card internals are currently a built-in renderer component; making every team row, score, and card detail an independent editable layer is a follow-up milestone.
 
-Planned editor capabilities:
+## Live data service
 
-- Responsive canvas previews for phone, tablet, and desktop
-- Component/layer tree with reorder, visibility, lock, and grouping
-- Reusable components for navigation, headers, score cards, tabs, text, images, and containers
-- Inspector controls for sizing, spacing, typography, color, borders, alignment, and effects
-- Data bindings for team names, logos, scores, status, clock, and sport metadata
-- Light/dark theme tokens and JSON import/export
+The hosted site calls the Cloudflare Worker configured in the Pages workflow. The Worker proxies the unofficial community NCAA API, validates sport/division routes, and caches scoreboard responses for 30 seconds. The upstream project’s coverage and uptime are not guaranteed.
 
 ## Important data notes
 
-- Demo scores are fictional and visibly labeled.
-- Sport/division options in the UI do not guarantee provider coverage.
-- Date navigation currently refreshes the selected scoreboard but the initial provider route is not yet date-aware.
-- Box scores, play-by-play, standings, rankings, conference/team pages, and verified coverage registry are follow-up work.
+- Preview/sample scores are fictional and visibly labeled in the app's demo mode.
+- Sport/division options do not guarantee provider coverage.
+- Box scores, play-by-play, standings, rankings, conference/team pages, and a verified coverage registry are follow-up work.
 
 ## Next milestones
 
 1. Validate provider coverage across sports and divisions.
-2. Introduce a typed, data-driven screen/layout schema and renderer.
-3. Build Menu Studio against that same schema.
-4. Rebuild the scoreboard screens using editor-compatible components.
-5. Add date-aware scores, sport-specific score layouts, and deeper game data.
+2. Expand Menu Studio's component-level editing, responsive overrides, and reusable design presets.
+3. Rebuild remaining scoreboard screens using editor-compatible components.
+4. Add date-aware scores, sport-specific score layouts, and deeper game data.
