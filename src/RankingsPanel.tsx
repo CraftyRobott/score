@@ -3,7 +3,7 @@ import { RefreshCw, Trophy, ArrowUp, ArrowDown, Minus, ExternalLink } from "luci
 
 type PollId = "ap" | "coaches" | "cfp";
 type RankingTeam = { rank: number; school: string; record: string; previous: number };
-type Poll = { name?: string; shortName?: string; type?: string; headline?: string; occurrence?: { number?: number; displayValue?: string }; ranks?: Array<{ current?: number; rank?: number; previous?: number; points?: number; firstPlaceVotes?: number; team?: { displayName?: string; name?: string; recordSummary?: string; record?: { summary?: string } }; recordSummary?: string }> };
+type Poll = { name?: string; shortName?: string; type?: string; headline?: string; occurrence?: { number?: number; displayValue?: string }; ranks?: Array<{ current?: number; rank?: number; previous?: number; points?: number; firstPlaceVotes?: number; team?: { location?: string; displayName?: string; shortDisplayName?: string; name?: string; nickname?: string; recordSummary?: string; record?: { summary?: string } }; recordSummary?: string }> };
 type RankingsResponse = { rankings?: Poll[]; week?: string; updated?: string };
 
 const POLLS: { id: PollId; label: string; title: string; source: string }[] = [
@@ -23,7 +23,7 @@ function parsePoll(poll?: Poll): RankingTeam[] {
   if (!Array.isArray(poll?.ranks)) return [];
   return poll.ranks.map(row => ({
     rank: Number(row.current ?? row.rank),
-    school: row.team?.displayName || row.team?.name || "",
+    school: row.team?.location || row.team?.displayName || row.team?.shortDisplayName || row.team?.name || row.team?.nickname || "",
     record: row.team?.recordSummary || row.team?.record?.summary || row.recordSummary || "",
     previous: Number(row.previous ?? 0),
   })).filter(row => Number.isFinite(row.rank) && row.rank > 0 && row.school).sort((a,b) => a.rank-b.rank).slice(0,25);
