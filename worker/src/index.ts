@@ -45,8 +45,7 @@ async function rankingsResponse(origin: string | null): Promise<Response> {
     const upstream = await fetch(ESPN_RANKINGS_URL, { headers: { Accept: "application/json" } });
     if (!upstream.ok) return respond(JSON.stringify({error:"The rankings provider returned an error.",providerStatus:upstream.status}),upstream.status,origin,{"Content-Type":"application/json"});
     const raw = await upstream.json() as { rankings?: Array<Record<string, unknown>> };
-    const allowed = (raw.rankings || []).filter(p => ["ap","usa","cfp"].includes(String(p.type || "").toLowerCase()));
-    const body = JSON.stringify({ rankings: allowed, updated: new Date().toISOString() });
+    const body = JSON.stringify({ rankings: Array.isArray(raw.rankings) ? raw.rankings : [], updated: new Date().toISOString() });
     const response = respond(body,200,origin,{"Content-Type":"application/json","Cache-Control":"public, max-age=900, s-maxage=900"});
     await cache.put(key,response.clone()); return response;
   } catch { return respond(JSON.stringify({error:"Could not reach the rankings provider."}),502,origin,{"Content-Type":"application/json"}); }
