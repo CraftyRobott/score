@@ -81,6 +81,13 @@ function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
 }
 function fmtScheduleDate(v:string){if(!v)return "DATE TBD";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d);}
 const wait = (ms:number) => new Promise(resolve => setTimeout(resolve, ms));
+const TEAM_CACHE_TTL = 5 * 60 * 1000;
+function readTeamCache(key:string):{games:TeamScheduleGame[];savedAt:number}|null{
+  try{const raw=localStorage.getItem(key);if(!raw)return null;const parsed=JSON.parse(raw);return Array.isArray(parsed.games)&&typeof parsed.savedAt==="number"?parsed:null;}catch{return null;}
+}
+function writeTeamCache(key:string,games:TeamScheduleGame[]){
+  try{localStorage.setItem(key,JSON.stringify({games,savedAt:Date.now()}));}catch{/* Storage may be full or unavailable. */}
+}
 async function fetchScheduleJson(url:string):Promise<unknown>{
   let lastStatus=0;
   for(let attempt=0;attempt<4;attempt++){
@@ -184,11 +191,15 @@ export default function App() {
   useEffect(() => {
     if (section !== "teams" || !selectedSchool) return;
     let cancelled = false;
-    setTeamLoading(true);
-    setTeamError("");
-    setTeamGames([]);
     const year = String(new Date().getFullYear());
     const currentSchool = selectedSchool;
+    const cacheKey=`cs-team-schedule:${year}:${currentSchool.slug}`;
+    const cached=readTeamCache(cacheKey);
+    const cacheIsFresh=!!cached&&Date.now()-cached.savedAt<TEAM_CACHE_TTL;
+    // Show previously loaded schedules immediately while quietly refreshing them.
+    setTeamGames(cached?.games||[]);
+    setTeamLoading(!cached);
+    setTeamError("");
     async function loadTeamSchedule() {
       try {
         if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
@@ -202,24 +213,22 @@ export default function App() {
         }));
         const maxWeeks = Math.max(0, ...weekCounts.map(x => x.weeks));
         const failures:string[]=[];
-        // Keep upstream traffic below its published request limit. Two requests
-        // at a time, with a short pause between batches, is more reliable than
-        // bursting all four divisions on every week.
+        // Fetch the four divisions together, then pause about one second so
+        // the burst stays within the NCAA provider's approximate 5 req/sec limit.
         for (let week = 1; week <= maxWeeks; week++) {
           const active = weekCounts.filter(x => week <= x.weeks);
-          for(let i=0;i<active.length;i+=2){
-            const batch = await Promise.all(active.slice(i,i+2).map(async ({division}) => {
-              const url=`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`;
-              try{return await fetchScheduleJson(url);}
-              catch(error){failures.push(`${division} week ${week}: ${error instanceof Error?error.message:"request failed"}`);return null;}
-            }));
-            allGames.push(...batch.filter(Boolean));
-            if(i+2<active.length)await wait(350);
-          }
+          const batch = await Promise.all(active.map(async ({division}) => {
+            const url=`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`;
+            try{return await fetchScheduleJson(url);}
+            catch(error){failures.push(`${division} week ${week}: ${error instanceof Error?error.message:"request failed"}`);return null;}
+          }));
+          allGames.push(...batch.filter(Boolean));
+          if(week<maxWeeks)await wait(1050);
         }
         if (cancelled) return;
         const parsed = getTeamSchedule(allGames, currentSchool);
         setTeamGames(parsed);
+        writeTeamCache(cacheKey,parsed);
         if(failures.length)setTeamError(`Some scoreboard requests failed after retries (${failures.slice(0,4).join("; ")}${failures.length>4?"; …":""}). The games that did load are shown below.`);
         else if (!parsed.length) setTeamError("The NCAA weekly scoreboards loaded across all football divisions, but no games matched this school.");
       } catch (error) {
@@ -228,7 +237,8 @@ export default function App() {
         if (!cancelled) setTeamLoading(false);
       }
     }
-    void loadTeamSchedule();
+    if(!cacheIsFresh)void loadTeamSchedule();
+    else setTeamLoading(false);
     return () => { cancelled = true; };
   }, [section, selectedSchool, teamSport]);
 
