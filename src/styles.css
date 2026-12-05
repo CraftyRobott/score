@@ -475,6 +475,7 @@ footer { border-top:3px solid var(--line); }
 .team-schedule-game{display:grid;grid-template-columns:115px minmax(0,1fr) 145px;align-items:center;gap:12px;padding:11px;border:2px solid var(--line);background:var(--panel);box-shadow:2px 2px 0 rgba(0,0,0,.25)}
 .schedule-date{display:flex;flex-direction:column;gap:5px;font-size:17px}
 .schedule-date small,.schedule-opponent small{color:var(--muted);font:7px 'Press Start 2P',monospace}
+.schedule-opponent .schedule-ranking{color:var(--accent);font-size:6px;line-height:1.6;white-space:normal}
 .schedule-opponent{display:flex;align-items:center;gap:10px;min-width:0}
 .schedule-opponent>div:last-child{display:flex;flex-direction:column;gap:5px;min-width:0}
 .schedule-opponent strong{font-size:20px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
