@@ -190,7 +190,7 @@ export default function App() {
         const maxWeeks = Math.max(0, ...weekCounts.map(x => x.weeks));
         for (let week = 1; week <= maxWeeks; week++) {
           const batch = await Promise.all(weekCounts.filter(x => week <= x.weeks).map(async ({division}) => {
-            const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${week}`);
+            const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`);
             if (!response.ok) throw new Error(`Could not load ${division} football week ${week} (HTTP ${response.status})`);
             return response.json();
           }));
