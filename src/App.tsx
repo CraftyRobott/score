@@ -236,7 +236,29 @@ export default function App() {
             }}
             theme={theme}
           />}
-      </section>
+      </section> : <section className="teams-section">
+        <div className="section-heading">
+          <div><div className="eyebrow"><span className="eyebrow-line"/> YOUR COLLEGE TEAMS</div><h2>Team schedule<span className="heading-period">.</span></h2></div>
+          <label className="search-box team-search"><Search size={16}/><input value={schoolQuery} onChange={e=>setSchoolQuery(e.target.value)} placeholder="Search any college"/></label>
+        </div>
+        {!selectedSchool ? <>
+          <div className="team-directory-intro"><Users size={22}/><div><strong>CHOOSE A COLLEGE</strong><span>Search the NCAA directory, open a team, and follow its schedule.</span></div></div>
+          {followed.length>0&&schools.length>0&&<div className="followed-school-row"><span>FOLLOWING</span>{schools.filter(s=>followed.includes(s.slug)).map(s=><button key={s.slug} onClick={()=>setSelectedSchool(s)}>{s.name}</button>)}</div>}
+          {schoolLoading?<div className="empty-state"><div className="loader"/><strong>Loading school directory</strong></div>:teamError&&!schools.length?<div className="empty-state"><strong>Directory unavailable</strong><span>{teamError}</span></div>:
+          <div className="school-directory">{schools.filter(s=>`${s.name} ${s.longName} ${s.slug}`.toLowerCase().includes(schoolQuery.toLowerCase().trim())).slice(0,160).map(s=><button key={s.slug} onClick={()=>{setSelectedSchool(s);setTeamError("");}}><span className="school-directory-mark">{s.name.slice(0,1)}</span><span>{s.longName||s.name}</span><ChevronRight size={16}/></button>)}</div>}
+        </>:<>
+          <div className="selected-school-panel"><button className="back-to-schools" onClick={()=>{setSelectedSchool(null);setTeamGames([]);setSchoolQuery("");}}><ArrowLeft size={15}/> CHANGE TEAM</button>
+            <div className="selected-school-heading"><div className="school-crest"><GraduationCap size={26}/></div><div className="selected-school-name"><span>TEAM PROFILE / NCAA</span><strong>{selectedSchool.longName||selectedSchool.name}</strong></div>
+            <button className={followed.includes(selectedSchool.slug)?"follow-team followed":"follow-team"} onClick={()=>setFollowed(cur=>cur.includes(selectedSchool.slug)?cur.filter(x=>x!==selectedSchool.slug):[...cur,selectedSchool.slug])}><Star size={14} fill={followed.includes(selectedSchool.slug)?"currentColor":"none"}/>{followed.includes(selectedSchool.slug)?"FOLLOWING":"FOLLOW TEAM"}</button></div>
+            <div className="team-schedule-filters"><label><span>SPORT</span><select value={teamSport} onChange={e=>{const v=e.target.value as SportId;setTeamSport(v);setTeamDivision((divisionsBySport[v]||divisionsBySport.default)[0]);}}>{sports.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+            <label><span>DIVISION</span><select value={teamDivision} onChange={e=>setTeamDivision(e.target.value)}>{(divisionsBySport[teamSport]||divisionsBySport.default).map(d=><option key={d}>{d}</option>)}</select></label></div>
+          </div>
+          <div className="team-record-strip"><div><span>GAMES PLAYED</span><strong>{teamGames.filter(g=>g.status==="final").length}</strong></div><div><span>WINS</span><strong>{teamGames.filter(g=>g.result==="W").length}</strong></div><div><span>LOSSES</span><strong>{teamGames.filter(g=>g.result==="L").length}</strong></div><div><span>UPCOMING</span><strong>{teamGames.filter(g=>g.status==="upcoming").length}</strong></div></div>
+          <div className="team-schedule-title"><h3>{sports.find(s=>s.id===teamSport)?.label} / {teamDivision}</h3><span>SEASON {new Date().getFullYear()}</span></div>
+          {teamLoading?<div className="empty-state"><div className="loader"/><strong>Loading team schedule</strong><span>Fetching season games…</span></div>:teamError?<div className="empty-state"><CalendarDays size={24}/><strong>Schedule unavailable</strong><span>{teamError}</span></div>:
+          <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small></div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div>}
+        </>}
+      </section>}
 
       <section className="bottom-callout">
         <div className="callout-icon"><Trophy size={20}/></div>
