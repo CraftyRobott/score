@@ -282,7 +282,7 @@ export default function App() {
         <div className="brand-symbol"><span /><span /><span /></div>
         <span className="brand-name">COLLEGE<span> / </span>SCORES</span>
       </a>
-      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="rankings"?"active":""} onClick={()=>setSection("rankings")}><Trophy size={15}/> CFP TOP 25</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>
+      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="rankings"?"active":""} onClick={()=>setSection("rankings")}><Trophy size={15}/> RANKINGS</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>
       <div className="topbar-right">
         <div className="data-indicator"><span className="data-dot" />{DATA_MODE === "demo" ? "PREVIEW DATA" : "NCAA DATA"}</div>
         <button className="icon-button theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">
