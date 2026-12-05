@@ -173,6 +173,7 @@ export default function App() {
     setTeamError("");
     setTeamGames([]);
     const year = String(new Date().getFullYear());
+    const currentSchool = selectedSchool;
     async function loadTeamSchedule() {
       try {
         if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
@@ -189,7 +190,7 @@ export default function App() {
           if (week < weeks) await new Promise(resolve => window.setTimeout(resolve, 350));
         }
         if (cancelled) return;
-        const parsed = getTeamSchedule(weeklyData, selectedSchool);
+        const parsed = getTeamSchedule(weeklyData, currentSchool);
         setTeamGames(parsed);
         if (!parsed.length) setTeamError("The weekly NCAA scoreboards loaded, but no games matched this school. We need to verify the school's NCAA team-name mapping.");
       } catch (error) {
