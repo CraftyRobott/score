@@ -29,8 +29,8 @@ jobs:
       - name: Build static site
         run: npm run build
         env:
-          VITE_DATA_MODE: ${{ vars.VITE_DATA_MODE || 'demo' }}
-          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_DATA_MODE: ${{ vars.VITE_DATA_MODE || 'ncaa' }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL || 'https://college-scores-api.cr4ften.workers.dev' }}
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload site artifact
