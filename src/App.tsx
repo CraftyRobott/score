@@ -36,14 +36,14 @@ function lookupHistoricalRank(value:string,snapshot?:RankingSnapshot):number|und
 }
 function getSchools(raw: unknown): School[] {
  const out=new Map<string,School>();
- const walk=(v:unknown,week:number):void=>{
+ const walk=(v:unknown):void=>{
   if(!v||typeof v!=="object")return;
-  if(Array.isArray(v)){v.forEach(item=>walk(item,week));return;}
+  if(Array.isArray(v)){v.forEach(walk);return;}
   const o=v as Record<string,unknown>;
   const slug=String(o.slug||o.team_seo||o.seo||"");
   const name=String(o.name||o.schoolName||o.shortName||o.long_name||o.longName||"");
   if(slug&&name)out.set(slug,{slug,name,longName:String(o.long_name||o.longName||o.fullName||name)});
-  Object.values(o).forEach(value=>walk(value,week));
+  Object.values(o).forEach(walk);
  };
  walk(raw);return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
@@ -65,9 +65,9 @@ function getTeamSchedule(raw:Array<{week:number;payload:unknown}>,school:School,
  const norm=(s:string)=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
  // Exact matching prevents Tennessee from matching Tennessee Tech or Tennessee State.
  const matches=(candidate:string)=>{const n=norm(candidate);return !!n&&terms.includes(n);};
- const walk=(v:unknown):void=>{
+ const walk=(v:unknown,week:number):void=>{
   if(!v||typeof v!=="object")return;
-  if(Array.isArray(v)){v.forEach(walk);return;}
+  if(Array.isArray(v)){v.forEach(item=>walk(item,week));return;}
   const o=v as Record<string,unknown>;
   const home=value(o,["home","homeTeam","home_team","host","homeCompetitor"]);
   const away=value(o,["away","awayTeam","away_team","visitor","awayCompetitor"]);
@@ -91,7 +91,7 @@ function getTeamSchedule(raw:Array<{week:number;payload:unknown}>,school:School,
    const id=String(value(o,["contestId","gameID","id","gameId","eventId"])||hn+an+date);
    if(!seen.has(id)){seen.add(id);const snapshot=rankingsByWeek[week];const teamRank=terms.map(term=>lookupHistoricalRank(term,snapshot)).find(rank=>rank!==undefined);const opponentRank=lookupHistoricalRank(opponent,snapshot);out.push({id,date,opponent,home:isHome,score:mine!==undefined&&theirs!==undefined?String(mine)+" - "+String(theirs):"—",status,result,teamRank,opponentRank,rankSource:snapshot?.source,rankSnapshotAvailable:!!snapshot});}
   }
-  Object.values(o).forEach(walk);
+  Object.values(o).forEach(value=>walk(value,week));
  };
  raw.forEach(item=>walk(item.payload,item.week));
  return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
