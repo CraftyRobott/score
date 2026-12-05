@@ -483,3 +483,31 @@ footer { border-top:3px solid var(--line); }
 .schedule-result.loss b{background:#713b3b;color:#ffc1b6}
 .schedule-result.win{color:var(--accent)}
 @media(max-width:760px){.topbar{height:auto;min-height:60px;flex-wrap:wrap;padding:8px 12px;gap:8px}.main-nav{order:3;width:100%;margin:0}.main-nav button{flex:1;justify-content:center;padding:9px 4px;font-size:6px}.topbar-right{margin-left:auto}.teams-section{padding:24px 0 38px}.teams-section .section-heading{align-items:stretch}.team-search{width:100%}.school-directory{grid-template-columns:1fr}.selected-school-heading{flex-wrap:wrap}.selected-school-name{flex-basis:calc(100% - 65px)}.follow-team{margin-left:60px}.team-schedule-filters{flex-wrap:wrap}.team-schedule-filters label{flex:1;min-width:125px}.team-schedule-filters select{width:100%;min-width:0;font-size:7px}.team-record-strip span{font-size:5px}.team-record-strip strong{font-size:12px}.team-schedule-game{grid-template-columns:78px minmax(0,1fr);gap:8px}.schedule-result{grid-column:2;justify-content:flex-start;margin-left:43px;font-size:7px}.team-schedule-title{align-items:flex-start;flex-direction:column}}
+
+
+/* CFP Top 25 rankings */
+.rankings-section{padding:32px 0 52px;min-height:480px}
+.rankings-section .section-heading{align-items:center}
+.rankings-refresh{display:flex;align-items:center;gap:8px}
+.rankings-refresh:disabled{opacity:.55;cursor:wait}
+.rankings-intro{display:flex;align-items:center;gap:13px;padding:15px;margin:18px 0;border:3px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+.rankings-trophy{display:grid;place-items:center;flex-shrink:0;width:46px;height:46px;border:2px solid var(--line);background:#102a49;color:#a5ed79}
+.rankings-intro>div:nth-child(2){display:flex;flex:1;flex-direction:column;gap:7px;min-width:0}
+.rankings-intro strong{font:9px 'Press Start 2P',monospace;line-height:1.8}
+.rankings-intro span{color:var(--muted);font-size:17px}
+.rankings-intro>a{display:grid;place-items:center;width:34px;height:34px;border:2px solid var(--line);background:var(--panel-2);color:var(--text)}
+.cfp-table-wrap{border:3px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+.cfp-table-head,.cfp-row{display:grid;grid-template-columns:76px minmax(0,1fr) 110px 100px;align-items:center;gap:12px;padding:11px 14px}
+.cfp-table-head{background:#0d1c31;color:#9bb1c8;font:7px 'Press Start 2P',monospace}
+.cfp-row{min-height:52px;border-top:1px solid var(--line)}
+.cfp-row.playoff-four{background:rgba(165,237,121,.07)}
+.cfp-rank{font:13px 'Press Start 2P',monospace;color:var(--accent)}
+.cfp-school{font:21px 'VT323',monospace;font-weight:400;color:var(--text)}
+.cfp-record{font:8px 'Press Start 2P',monospace;color:var(--muted)}
+.cfp-movement{display:inline-flex;align-items:center;gap:4px;font:8px 'Press Start 2P',monospace}
+.cfp-movement.up{color:#9fe58b}
+.cfp-movement.down{color:#ff9c91}
+.cfp-movement.same{color:var(--muted)}
+.cfp-movement.new{color:#e7c875;font-size:7px}
+.rankings-footnote{padding:12px 2px;color:var(--muted);font-size:15px;line-height:1.5}
+@media(max-width:760px){.rankings-section{padding:24px 0 38px}.rankings-section .section-heading{align-items:stretch}.rankings-intro{align-items:flex-start;padding:11px}.rankings-intro strong{font-size:7px}.rankings-intro span{font-size:15px}.cfp-table-head,.cfp-row{grid-template-columns:43px minmax(0,1fr) 62px 55px;gap:6px;padding:10px 8px}.cfp-table-head{font-size:6px}.cfp-rank{font-size:10px}.cfp-school{font-size:19px}.cfp-record,.cfp-movement{font-size:6px}.cfp-movement svg{width:10px;height:10px}}
