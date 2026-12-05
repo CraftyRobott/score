@@ -19,24 +19,64 @@ type School = { name: string; longName?: string; slug: string };
 type TeamScheduleGame = { id:string; date:string; opponent:string; home:boolean; score:string; status:"final"|"live"|"upcoming"; result?:string };
 function getSchools(raw: unknown): School[] {
  const out=new Map<string,School>();
- const walk=(v:unknown):void=>{if(!v||typeof v!=="object")return;if(Array.isArray(v)){v.forEach(walk);return;}
- const o=v as Record<string,unknown>;const slug=String(o.slug||o.team_seo||o.seo||"");const name=String(o.name||o.schoolName||o.shortName||o.longName||"");
- if(slug&&name)out.set(slug,{slug,name,longName:String(o.longName||o.fullName||name)});
- Object.values(o).forEach(walk);};
+ const walk=(v:unknown):void=>{
+  if(!v||typeof v!=="object")return;
+  if(Array.isArray(v)){v.forEach(walk);return;}
+  const o=v as Record<string,unknown>;
+  const slug=String(o.slug||o.team_seo||o.seo||"");
+  const name=String(o.name||o.schoolName||o.shortName||o.long_name||o.longName||"");
+  if(slug&&name)out.set(slug,{slug,name,longName:String(o.long_name||o.longName||o.fullName||name)});
+  Object.values(o).forEach(walk);
+ };
  walk(raw);return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
 function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
- const out:TeamScheduleGame[]=[];const seen=new Set<string>();const terms=[school.name,school.longName||"",school.slug.replace(/-/g," ")].map(x=>x.toLowerCase()).filter(Boolean);
- const teamName=(v:unknown):string=>typeof v==="string"?v:v&&typeof v==="object"?String((v as Record<string,unknown>).name||(v as Record<string,unknown>).teamName||(v as Record<string,unknown>).shortName||""):"";
- const walk=(v:unknown):void=>{if(!v||typeof v!=="object")return;if(Array.isArray(v)){v.forEach(walk);return;}const o=v as Record<string,unknown>;
- const away=o.away||o.awayTeam||o.visitor;const home=o.home||o.homeTeam||o.host;const an=teamName(away)||String(o.awayTeamName||"");const hn=teamName(home)||String(o.homeTeamName||"");
- if(an&&hn){const a=terms.some(t=>an.toLowerCase().includes(t)||t.includes(an.toLowerCase()));const h=terms.some(t=>hn.toLowerCase().includes(t)||t.includes(hn.toLowerCase()));
- if(a||h){const isHome=h;const opp=isHome?an:hn;const av=away&&typeof away==="object"?(away as Record<string,unknown>).score:undefined;const hv=home&&typeof home==="object"?(home as Record<string,unknown>).score:undefined;
- const as=o.awayScore??av;const hs=o.homeScore??hv;const mine=isHome?hs:as;const theirs=isHome?as:hs;const state=String(o.gameState||o.status||o.gameStatus||"").toLowerCase();const final=state.includes("final")||state==="f"||state.includes("complete");const live=state.includes("live")||state.includes("progress");
- const status:TeamScheduleGame["status"]=final?"final":live?"live":"upcoming";const result=final&&mine!==undefined&&theirs!==undefined?(Number(mine)>Number(theirs)?"W":Number(mine)<Number(theirs)?"L":"T"):undefined;
- const id=String(o.contestId||o.gameID||o.id||o.gameId||an+hn+String(o.date||""));if(!seen.has(id)){seen.add(id);const d=String(o.contestDate||o.gameDate||o.startDate||o.date||o.startTime||"");const m=d.match(/^(\d{2})-(\d{2})-(\d{4})$/);const date=m?new Date(Number(m[3]),Number(m[1])-1,Number(m[2])).toISOString():d;
- out.push({id,date,opponent:opp,home:isHome,score:mine!==undefined&&theirs!==undefined?`${mine} - ${theirs}`:status==="upcoming"?"—":"Score unavailable",status,result});}}}
- Object.values(o).forEach(walk);};walk(raw);return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
+ const out:TeamScheduleGame[]=[];const seen=new Set<string>();
+ const terms=[school.name,school.longName||"",school.slug.replace(/-/g," ")].map(x=>x.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
+ const value=(o:Record<string,unknown>,keys:string[]):unknown=>{for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];return undefined;};
+ const teamName=(v:unknown):string=>{
+  if(typeof v==="string"||typeof v==="number")return String(v);
+  if(!v||typeof v!=="object")return "";
+  const o=v as Record<string,unknown>;
+  const direct=value(o,["displayName","teamName","shortName","name","schoolName","team_name","short_name"]);
+  if(typeof direct==="string"&&direct.trim())return direct.trim();
+  const names=o.names&&typeof o.names==="object"?o.names as Record<string,unknown>:{};
+  const schoolObj=o.school&&typeof o.school==="object"?o.school as Record<string,unknown>:{};
+  const teamObj=o.team&&typeof o.team==="object"?o.team as Record<string,unknown>:{};
+  return String(value(names,["short","char6","seo"])||value(schoolObj,["name","shortName"])||value(teamObj,["name","shortName"])||"");
+ };
+ const norm=(s:string)=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+ const matches=(candidate:string)=>{const n=norm(candidate);return !!n&&terms.some(t=>n===t||n.includes(t)||t.includes(n));};
+ const walk=(v:unknown):void=>{
+  if(!v||typeof v!=="object")return;
+  if(Array.isArray(v)){v.forEach(walk);return;}
+  const o=v as Record<string,unknown>;
+  const home=value(o,["home","homeTeam","home_team","host","homeCompetitor"]);
+  const away=value(o,["away","awayTeam","away_team","visitor","awayCompetitor"]);
+  const hn=teamName(home)||String(value(o,["homeTeamName","home_team_name","homeName"])||"");
+  const an=teamName(away)||String(value(o,["awayTeamName","away_team_name","awayName"])||"");
+  if(hn&&an&&(matches(hn)||matches(an))){
+   const isHome=matches(hn);const opponent=isHome?an:hn;
+   const homeObj=home&&typeof home==="object"?home as Record<string,unknown>:{};
+   const awayObj=away&&typeof away==="object"?away as Record<string,unknown>:{};
+   const hs=value(o,["homeScore","home_score","homeTeamScore","homePoints"])??value(homeObj,["score","points","teamScore"]);
+   const as=value(o,["awayScore","away_score","awayTeamScore","awayPoints"])??value(awayObj,["score","points","teamScore"]);
+   const mine=isHome?hs:as;const theirs=isHome?as:hs;
+   const state=String(value(o,["gameState","status","gameStatus","contestStatus","statusDescription","game_status"])||"").toLowerCase();
+   const final=/final|complete|closed|post/.test(state)||state==="f";
+   const live=/live|progress|in.?progress|in.?game/.test(state)||state==="ip";
+   const status:TeamScheduleGame["status"]=final?"final":live?"live":"upcoming";
+   const result=final&&mine!==undefined&&theirs!==undefined?(Number(mine)>Number(theirs)?"W":Number(mine)<Number(theirs)?"L":"T"):undefined;
+   const rawDate=value(o,["contestDate","gameDate","startDate","date","startTime","startDateTime","gameDateTime","start_date"]);
+   let date=typeof rawDate==="string"?rawDate:"";
+   const m=date.match(/^(\d{2})-(\d{2})-(\d{4})$/);if(m)date=new Date(Number(m[3]),Number(m[1])-1,Number(m[2])).toISOString();
+   const id=String(value(o,["contestId","gameID","id","gameId","eventId"])||hn+an+date);
+   if(!seen.has(id)){seen.add(id);out.push({id,date,opponent,home:isHome,score:mine!==undefined&&theirs!==undefined?String(mine)+" - "+String(theirs):"—",status,result});}
+  }
+  Object.values(o).forEach(walk);
+ };
+ walk(raw);
+ return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
 }
 function fmtScheduleDate(v:string){if(!v)return "DATE TBD";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d);}
 
