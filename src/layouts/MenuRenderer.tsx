@@ -34,6 +34,7 @@ function toCss(style: LayoutStyle | undefined, tokens: Record<string, string>): 
   else if (resolved.height === "fill") css.height = "100%";
   if (typeof resolved.minWidth === "number") css.minWidth = resolved.minWidth;
   if (typeof resolved.minHeight === "number") css.minHeight = resolved.minHeight;
+  if (typeof resolved.offsetX === "number" || typeof resolved.offsetY === "number") css.transform = "translate(" + Number(resolved.offsetX ?? 0) + "px, " + Number(resolved.offsetY ?? 0) + "px)";
   if (typeof resolved.padding === "number" || typeof resolved.padding === "string") css.padding = resolved.padding as CSSProperties["padding"];
   if (Array.isArray(resolved.padding)) css.padding = resolved.padding.map(Number).join("px ") + "px";
   if (typeof resolved.gap === "number") css.gap = resolved.gap;
