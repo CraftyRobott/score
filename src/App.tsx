@@ -191,7 +191,7 @@ export default function App() {
           error ? <div className="empty-state error-state"><Radio size={24}/><strong>Scores couldn't load</strong><span>{error}</span><button className="outline-button" onClick={() => setSelectedDate(new Date(selectedDate))}>Try again</button></div> :
           visibleGames.length === 0 ? <div className="empty-state"><Trophy size={25}/><strong>No games to show</strong><span>Try another sport, division, or date.</span></div> :
           <MenuRenderer
-            document={gameCardsLayout as LayoutDocument}
+            document={gameCardsLayout as unknown as LayoutDocument}
             data={{ games: visibleGames, favoriteTeams: favorites }}
             actions={{
               selectGame: (game) => setSelectedGame(game as Game),

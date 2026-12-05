@@ -6,7 +6,7 @@ import type { Game } from "../src/types";
 import starter from "../src/layouts/defaultScoreboard.layout.json";
 
 const clone = <T,>(value:T):T => JSON.parse(JSON.stringify(value));
-const starterDoc = starter as LayoutDocument;
+const starterDoc = starter as unknown as LayoutDocument;
 const sampleGames: Game[] = [
  {id:"sample-1", sport:"football", status:"live", statusText:"3RD · 08:42", period:"3rd", clock:"08:42", conference:"SEC", home:{name:"Tennessee",abbreviation:"TENN",score:24,winner:true},away:{name:"Alabama",abbreviation:"BAMA",score:17}},
  {id:"sample-2", sport:"football", status:"final", statusText:"FINAL", conference:"Big Ten", home:{name:"Ohio State",abbreviation:"OSU",score:31,winner:true},away:{name:"Michigan",abbreviation:"MICH",score:20}},
