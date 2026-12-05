@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Heart,
-  Moon, Search, Sun, Trophy, Radio, GraduationCap, X
+  Moon, Search, Sun, Trophy, Radio, GraduationCap, X, Users, ArrowLeft, Star
 } from "lucide-react";
 import type { Game, SportId } from "./types";
 import { sports, divisionsBySport, apiDivision } from "./data/sports";
