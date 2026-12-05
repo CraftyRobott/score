@@ -210,7 +210,7 @@ export default function App() {
     let cancelled = false;
     const year = String(new Date().getFullYear());
     const currentSchool = selectedSchool;
-    const cacheKey=`cs-team-schedule:${year}:${currentSchool.slug}`;
+    const cacheKey=`cs-team-schedule:v2:${year}:${currentSchool.slug}`;
     const cached=readTeamCache(cacheKey);
     const cacheIsFresh=!!cached&&Date.now()-cached.savedAt<TEAM_CACHE_TTL;
     // Show previously loaded schedules immediately while quietly refreshing them.
