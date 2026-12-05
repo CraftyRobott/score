@@ -17,21 +17,37 @@ const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, ""
 
 
 type School = { name: string; longName?: string; slug: string };
-type TeamScheduleGame = { id:string; date:string; opponent:string; home:boolean; score:string; status:"final"|"live"|"upcoming"; result?:string };
+type TeamScheduleGame = { id:string; date:string; opponent:string; home:boolean; score:string; status:"final"|"live"|"upcoming"; result?:string; teamRank?:number; opponentRank?:number; rankSource?:"CFP"|"AP"; rankSnapshotAvailable?:boolean };
+type RankingSnapshot = { source:"CFP"|"AP"; entries:Array<{rank:number;aliases:string[]}> };
+function parseWeeklyRankings(raw:unknown):RankingSnapshot|null {
+ const polls=(raw as any)?.polls;
+ if(!Array.isArray(polls))return null;
+ const cfp=polls.find((p:any)=>p.type==="cfp"||/cfp|college football playoff|playoff committee/i.test(String(p.name||"")));
+ const ap=polls.find((p:any)=>p.type==="ap"||/\bap\b|associated press/i.test(String(p.name||"")));
+ const selected=cfp?.ranks?.length?cfp:ap;
+ if(!selected||!Array.isArray(selected.ranks))return null;
+ const entries=selected.ranks.map((row:any)=>({rank:Number(row.rank),aliases:[row.team?.displayName,row.team?.location,row.team?.name,row.team?.nickname].filter((x:any)=>typeof x==="string"&&x.trim()) as string[]})).filter((x:any)=>Number.isFinite(x.rank)&&x.rank>0&&x.aliases.length);
+ return entries.length?{source:selected===cfp?"CFP":"AP",entries}:null;
+}
+function normalizeTeamLabel(value:string){return value.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();}
+function lookupHistoricalRank(value:string,snapshot?:RankingSnapshot):number|undefined {
+ const target=normalizeTeamLabel(value);if(!target||!snapshot)return undefined;
+ return snapshot.entries.find(entry=>entry.aliases.some(alias=>normalizeTeamLabel(alias)===target))?.rank;
+}
 function getSchools(raw: unknown): School[] {
  const out=new Map<string,School>();
- const walk=(v:unknown):void=>{
+ const walk=(v:unknown,week:number):void=>{
   if(!v||typeof v!=="object")return;
-  if(Array.isArray(v)){v.forEach(walk);return;}
+  if(Array.isArray(v)){v.forEach(item=>walk(item,week));return;}
   const o=v as Record<string,unknown>;
   const slug=String(o.slug||o.team_seo||o.seo||"");
   const name=String(o.name||o.schoolName||o.shortName||o.long_name||o.longName||"");
   if(slug&&name)out.set(slug,{slug,name,longName:String(o.long_name||o.longName||o.fullName||name)});
-  Object.values(o).forEach(walk);
+  Object.values(o).forEach(value=>walk(value,week));
  };
  walk(raw);return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
 }
-function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
+function getTeamSchedule(raw:Array<{week:number;payload:unknown}>,school:School,rankingsByWeek:Record<number,RankingSnapshot>):TeamScheduleGame[]{
  const out:TeamScheduleGame[]=[];const seen=new Set<string>();
  const terms=[school.name,school.longName||"",school.slug.replace(/-/g," ")].map(x=>x.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()).filter(Boolean);
  const value=(o:Record<string,unknown>,keys:string[]):unknown=>{for(const k of keys)if(o[k]!==undefined&&o[k]!==null)return o[k];return undefined;};
@@ -73,11 +89,11 @@ function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
    let date=typeof rawDate==="string"?rawDate:"";
    const m=date.match(/^(\d{2})-(\d{2})-(\d{4})$/);if(m)date=new Date(Number(m[3]),Number(m[1])-1,Number(m[2])).toISOString();
    const id=String(value(o,["contestId","gameID","id","gameId","eventId"])||hn+an+date);
-   if(!seen.has(id)){seen.add(id);out.push({id,date,opponent,home:isHome,score:mine!==undefined&&theirs!==undefined?String(mine)+" - "+String(theirs):"—",status,result});}
+   if(!seen.has(id)){seen.add(id);const snapshot=rankingsByWeek[week];const teamRank=terms.map(term=>lookupHistoricalRank(term,snapshot)).find(rank=>rank!==undefined);const opponentRank=lookupHistoricalRank(opponent,snapshot);out.push({id,date,opponent,home:isHome,score:mine!==undefined&&theirs!==undefined?String(mine)+" - "+String(theirs):"—",status,result,teamRank,opponentRank,rankSource:snapshot?.source,rankSnapshotAvailable:!!snapshot});}
   }
   Object.values(o).forEach(walk);
  };
- walk(raw);
+ raw.forEach(item=>walk(item.payload,item.week));
  return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
 }
 function fmtScheduleDate(v:string){if(!v)return "DATE TBD";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d);}
@@ -205,7 +221,8 @@ export default function App() {
       try {
         if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
         const divisions = divisionsBySport.football;
-        const allGames: unknown[] = [];
+        const allGames: Array<{week:number;payload:unknown}> = [];
+        const rankingsByWeek:Record<number,RankingSnapshot>={};
         // Fetch schedule indexes together, then request weekly scoreboards in
         // small parallel batches instead of making every request serially.
         const weekCounts = await Promise.all(divisions.map(async division => {
@@ -218,16 +235,21 @@ export default function App() {
         // the burst stays within the NCAA provider's approximate 5 req/sec limit.
         for (let week = 1; week <= maxWeeks; week++) {
           const active = weekCounts.filter(x => week <= x.weeks);
-          const batch = await Promise.all(active.map(async ({division}) => {
-            const url=`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`;
-            try{return await fetchScheduleJson(url);}
-            catch(error){failures.push(`${division} week ${week}: ${error instanceof Error?error.message:"request failed"}`);return null;}
-          }));
-          allGames.push(...batch.filter(Boolean));
+          const [batch, rankingRaw] = await Promise.all([
+            Promise.all(active.map(async ({division}) => {
+              const url=`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`;
+              try{return await fetchScheduleJson(url);}
+              catch(error){failures.push(`${division} week ${week}: ${error instanceof Error?error.message:"request failed"}`);return null;}
+            })),
+            fetchScheduleJson(`${API_BASE_URL}/api/rankings-history/${year}/${week}`).catch(()=>null)
+          ]);
+          batch.filter(Boolean).forEach(payload=>allGames.push({week,payload}));
+          const snapshot=parseWeeklyRankings(rankingRaw);
+          if(snapshot)rankingsByWeek[week]=snapshot;
           if(week<maxWeeks)await wait(1050);
         }
         if (cancelled) return;
-        const parsed = getTeamSchedule(allGames, currentSchool);
+        const parsed = getTeamSchedule(allGames, currentSchool, rankingsByWeek);
         setTeamGames(parsed);
         writeTeamCache(cacheKey,parsed);
         if(failures.length)setTeamError(`Some scoreboard requests failed after retries (${failures.slice(0,4).join("; ")}${failures.length>4?"; …":""}). The games that did load are shown below.`);
@@ -386,7 +408,7 @@ export default function App() {
           <div className="team-schedule-title"><h3>{sports.find(s=>s.id===teamSport)?.label} / ALL DIVISIONS</h3><span>SEASON {new Date().getFullYear()}</span></div>
           {teamLoading?<div className="empty-state"><div className="loader"/><strong>Loading team schedule</strong><span>Fetching season games…</span></div>:teamError&&!teamGames.length?<div className="empty-state"><CalendarDays size={24}/><strong>Schedule unavailable</strong><span>{teamError}</span></div>:<>
           {teamError&&<div className="schedule-warning"><strong>Schedule partially loaded</strong><span>{teamError}</span></div>}
-          <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small></div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div></>}
+          <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small>{g.rankSnapshotAvailable&&<small className="schedule-ranking">{g.rankSource} · TEAM {g.teamRank?`#${g.teamRank}`:"NR"} / OPP {g.opponentRank?`#${g.opponentRank}`:"NR"}</small>}</div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div></>}
         </>}
       </section>}
 
