@@ -106,7 +106,6 @@ export default function App() {
   const [selectedSchool,setSelectedSchool]=useState<School|null>(null);
   const [schoolLoading,setSchoolLoading]=useState(false);
   const [teamSport,setTeamSport]=useState<SportId>("football");
-  const [teamDivision,setTeamDivision]=useState("FBS");
   const [teamGames,setTeamGames]=useState<TeamScheduleGame[]>([]);
   const [teamLoading,setTeamLoading]=useState(false);
   const [teamError,setTeamError]=useState("");
@@ -177,22 +176,26 @@ export default function App() {
     async function loadTeamSchedule() {
       try {
         if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
-        const indexResponse = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(teamDivision)}/${year}`);
-        if (!indexResponse.ok) throw new Error(`Schedule index returned ${indexResponse.status}`);
-        const indexData = await indexResponse.json();
-        const weeks = Array.isArray(indexData?.data?.schedules?.games) ? indexData.data.schedules.games.length : 0;
-        if (!weeks) throw new Error("The NCAA schedule index did not contain any week entries.");
-        const weeklyData: unknown[] = [];
-        for (let week = 1; week <= weeks; week++) {
-          const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(teamDivision)}/${year}/${week}`);
-          if (!response.ok) throw new Error(`Could not load football week ${week} (HTTP ${response.status})`);
-          weeklyData.push(await response.json());
-          if (week < weeks) await new Promise(resolve => window.setTimeout(resolve, 350));
+        const divisions = divisionsBySport.football;
+        const allGames: unknown[] = [];
+        // Load all four NCAA football divisions into one season schedule.
+        for (const division of divisions) {
+          const indexResponse = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(division)}/${year}`);
+          if (!indexResponse.ok) throw new Error(`${division} schedule index returned ${indexResponse.status}`);
+          const indexData = await indexResponse.json();
+          const weeks = Array.isArray(indexData?.data?.schedules?.games) ? indexData.data.schedules.games.length : 0;
+          if (!weeks) continue;
+          for (let week = 1; week <= weeks; week++) {
+            const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${week}`);
+            if (!response.ok) throw new Error(`Could not load ${division} football week ${week} (HTTP ${response.status})`);
+            allGames.push(await response.json());
+            await new Promise(resolve => window.setTimeout(resolve, 350));
+          }
         }
         if (cancelled) return;
-        const parsed = getTeamSchedule(weeklyData, currentSchool);
+        const parsed = getTeamSchedule(allGames, currentSchool);
         setTeamGames(parsed);
-        if (!parsed.length) setTeamError("The weekly NCAA scoreboards loaded, but no games matched this school. We need to verify the school's NCAA team-name mapping.");
+        if (!parsed.length) setTeamError("The NCAA weekly scoreboards loaded across all football divisions, but no games matched this school.");
       } catch (error) {
         if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load this schedule.");
       } finally {
@@ -201,7 +204,7 @@ export default function App() {
     }
     void loadTeamSchedule();
     return () => { cancelled = true; };
-  }, [section, selectedSchool, teamSport, teamDivision]);
+  }, [section, selectedSchool, teamSport]);
 
   const visibleGames = useMemo(() => games.filter(game => {
     if (statusFilter !== "all" && game.status !== statusFilter) return false;
@@ -339,11 +342,11 @@ export default function App() {
           <div className="selected-school-panel"><button className="back-to-schools" onClick={()=>{setSelectedSchool(null);setTeamGames([]);setSchoolQuery("");}}><ArrowLeft size={15}/> CHANGE TEAM</button>
             <div className="selected-school-heading"><div className="school-crest"><GraduationCap size={26}/></div><div className="selected-school-name"><span>TEAM PROFILE / NCAA</span><strong>{selectedSchool.longName||selectedSchool.name}</strong></div>
             <button className={followed.includes(selectedSchool.slug)?"follow-team followed":"follow-team"} onClick={()=>setFollowed(cur=>cur.includes(selectedSchool.slug)?cur.filter(x=>x!==selectedSchool.slug):[...cur,selectedSchool.slug])}><Star size={14} fill={followed.includes(selectedSchool.slug)?"currentColor":"none"}/>{followed.includes(selectedSchool.slug)?"FOLLOWING":"FOLLOW TEAM"}</button></div>
-            <div className="team-schedule-filters"><label><span>SPORT</span><select value={teamSport} onChange={e=>{const v=e.target.value as SportId;setTeamSport(v);setTeamDivision((divisionsBySport[v]||divisionsBySport.default)[0]);}}>{sports.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
-            <label><span>DIVISION</span><select value={teamDivision} onChange={e=>setTeamDivision(e.target.value)}>{(divisionsBySport[teamSport]||divisionsBySport.default).map(d=><option key={d}>{d}</option>)}</select></label></div>
+            <div className="team-schedule-filters"><label><span>SPORT</span><select value={teamSport} onChange={e=>setTeamSport(e.target.value as SportId)}>{sports.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
+            {teamSport==="football"&&<div className="all-divisions-note"><span>DIVISION COVERAGE</span><strong>FBS · FCS · DII · DIII</strong></div>}</div>
           </div>
           <div className="team-record-strip"><div><span>GAMES PLAYED</span><strong>{teamGames.filter(g=>g.status==="final").length}</strong></div><div><span>WINS</span><strong>{teamGames.filter(g=>g.result==="W").length}</strong></div><div><span>LOSSES</span><strong>{teamGames.filter(g=>g.result==="L").length}</strong></div><div><span>UPCOMING</span><strong>{teamGames.filter(g=>g.status==="upcoming").length}</strong></div></div>
-          <div className="team-schedule-title"><h3>{sports.find(s=>s.id===teamSport)?.label} / {teamDivision}</h3><span>SEASON {new Date().getFullYear()}</span></div>
+          <div className="team-schedule-title"><h3>{sports.find(s=>s.id===teamSport)?.label} / ALL DIVISIONS</h3><span>SEASON {new Date().getFullYear()}</span></div>
           {teamLoading?<div className="empty-state"><div className="loader"/><strong>Loading team schedule</strong><span>Fetching season games…</span></div>:teamError?<div className="empty-state"><CalendarDays size={24}/><strong>Schedule unavailable</strong><span>{teamError}</span></div>:
           <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small></div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div>}
         </>}
