@@ -75,6 +75,19 @@ export default {
         return respond(JSON.stringify({error:"Unsupported schedule request."}),400,origin,{"Content-Type":"application/json"});
       return proxyPath(`schedule-alt/${sport}/${division}/${year}`,origin);
     }
+    const weeklyMatch = url.pathname.match(/^\/api\/scoreboard\/([a-z-]+)\/([a-z0-9-]+)\/(\d{4})\/(\d{1,2}|P)\/?$/);
+    if (weeklyMatch) {
+      const [, sport, division, year, week] = weeklyMatch;
+      if (!ALLOWED_SPORTS.has(sport) || !ALLOWED_DIVISIONS.has(division) ||
+          Number(year) < 2010 || Number(year) > new Date().getFullYear() + 1 ||
+          (week !== "P" && (Number(week) < 1 || Number(week) > 30))) {
+        return respond(JSON.stringify({ error: "Unsupported weekly scoreboard request." }), 400, origin, {
+          "Content-Type": "application/json",
+        });
+      }
+      return proxyPath(`scoreboard/${sport}/${division}/${year}/${week}`, origin);
+    }
+
     const match = url.pathname.match(/^\/api\/scoreboard\/([a-z-]+)\/([a-z0-9-]+)\/?$/);
     if (!match) {
       return respond(JSON.stringify({ error: "Route not found." }), 404, origin, {

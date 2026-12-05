@@ -173,16 +173,32 @@ export default function App() {
     setTeamError("");
     setTeamGames([]);
     const year = String(new Date().getFullYear());
-    fetch(`${API_BASE_URL}/api/schedule-alt/${teamSport}/${apiDivision(teamDivision)}/${year}`)
-      .then(response => { if (!response.ok) throw new Error(`Schedule provider returned ${response.status}`); return response.json(); })
-      .then(raw => {
+    async function loadTeamSchedule() {
+      try {
+        if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
+        const indexResponse = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(teamDivision)}/${year}`);
+        if (!indexResponse.ok) throw new Error(`Schedule index returned ${indexResponse.status}`);
+        const indexData = await indexResponse.json();
+        const weeks = Array.isArray(indexData?.data?.schedules?.games) ? indexData.data.schedules.games.length : 0;
+        if (!weeks) throw new Error("The NCAA schedule index did not contain any week entries.");
+        const weeklyData: unknown[] = [];
+        for (let week = 1; week <= weeks; week++) {
+          const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(teamDivision)}/${year}/${week}`);
+          if (!response.ok) throw new Error(`Could not load football week ${week} (HTTP ${response.status})`);
+          weeklyData.push(await response.json());
+          if (week < weeks) await new Promise(resolve => window.setTimeout(resolve, 350));
+        }
         if (cancelled) return;
-        const parsed = getTeamSchedule(raw, selectedSchool);
+        const parsed = getTeamSchedule(weeklyData, selectedSchool);
         setTeamGames(parsed);
-        if (!parsed.length) setTeamError("The schedule provider did not return readable games for this team and season.");
-      })
-      .catch(error => { if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load this schedule."); })
-      .finally(() => { if (!cancelled) setTeamLoading(false); });
+        if (!parsed.length) setTeamError("The weekly NCAA scoreboards loaded, but no games matched this school. We need to verify the school's NCAA team-name mapping.");
+      } catch (error) {
+        if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load this schedule.");
+      } finally {
+        if (!cancelled) setTeamLoading(false);
+      }
+    }
+    void loadTeamSchedule();
     return () => { cancelled = true; };
   }, [section, selectedSchool, teamSport, teamDivision]);
 
