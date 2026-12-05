@@ -1,7 +1,9 @@
 /** Portable, data-only layout document types used by both the app renderer and Menu Studio. */
 export type LayoutNodeType =
   | "screen" | "container" | "stack" | "grid" | "text" | "image"
-  | "button" | "navigation" | "tabs" | "scoreboard-list" | "game-card" | "team-score" | "custom";
+  | "button" | "navigation" | "tabs" | "scoreboard-list" | "game-card" | "team-score" | "custom"
+  | "team-logo" | "team-name" | "team-points" | "game-status" | "game-context"
+  | "favorite-button" | "conference-label" | "demo-note";
 
 export type LayoutBreakpoint = "mobile" | "tablet" | "desktop";
 export type LayoutLength = number | "auto" | "fill";
@@ -28,16 +30,13 @@ export interface LayoutStyle {
 }
 
 export interface LayoutNode {
-  /** Stable ID used by selection, layers, and history. */
   id: string;
   type: LayoutNodeType;
   name: string;
   visible?: boolean;
   locked?: boolean;
   style?: LayoutStyle;
-  /** Style applied to each repeated item in collection components. */
   itemStyle?: LayoutStyle;
-  /** A binding path such as game.home.score; never executable code. */
   binding?: string;
   text?: string;
   children?: LayoutNode[];

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "scoreboard-game-cards",
   "name": "Scoreboard Game Cards",
-  "description": "The active game-card collection layout rendered by the app and edited by Menu Studio.",
+  "description": "Fully layered game-card template. Every child is independently editable in Menu Studio.",
   "canvas": {
     "width": 390,
     "minHeight": 500
@@ -40,12 +40,297 @@
       "width": "fill",
       "gap": 12
     },
-    "itemStyle": {
-      "background": "token.surface",
-      "borderColor": "token.line",
-      "borderWidth": 1,
-      "radius": 9,
-      "padding": 0
-    }
+    "children": [
+      {
+        "id": "game-card-template",
+        "type": "game-card",
+        "name": "Game Card",
+        "style": {
+          "background": "token.surface",
+          "borderColor": "token.line",
+          "borderWidth": 1,
+          "radius": 9,
+          "padding": 0
+        },
+        "children": [
+          {
+            "id": "card-header",
+            "type": "container",
+            "name": "Card Header",
+            "props": {
+              "className": "game-card-top"
+            },
+            "style": {
+              "direction": "row",
+              "align": "center",
+              "justify": "between",
+              "padding": [
+                12,
+                14,
+                6,
+                14
+              ]
+            },
+            "children": [
+              {
+                "id": "header-meta",
+                "type": "container",
+                "name": "Header Metadata",
+                "props": {
+                  "className": "game-meta"
+                },
+                "style": {
+                  "direction": "row",
+                  "align": "center",
+                  "gap": 10
+                },
+                "children": [
+                  {
+                    "id": "conference",
+                    "type": "conference-label",
+                    "name": "Conference Label",
+                    "props": {
+                      "className": "conference"
+                    },
+                    "style": {
+                      "color": "token.muted",
+                      "fontSize": 9
+                    }
+                  },
+                  {
+                    "id": "status",
+                    "type": "game-status",
+                    "name": "Game Status",
+                    "props": {
+                      "className": "game-status"
+                    },
+                    "style": {
+                      "fontSize": 9
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "favorite",
+                "type": "favorite-button",
+                "name": "Favorite Button",
+                "text": "♥",
+                "style": {
+                  "width": 29,
+                  "height": 29,
+                  "color": "token.muted"
+                }
+              }
+            ]
+          },
+          {
+            "id": "game-main",
+            "type": "container",
+            "name": "Game Details",
+            "props": {
+              "className": "game-main"
+            },
+            "style": {
+              "direction": "row",
+              "align": "center",
+              "justify": "between",
+              "padding": [
+                5,
+                14,
+                12,
+                14
+              ],
+              "gap": 12
+            },
+            "children": [
+              {
+                "id": "teams",
+                "type": "stack",
+                "name": "Teams Stack",
+                "props": {
+                  "className": "teams"
+                },
+                "style": {
+                  "direction": "column",
+                  "gap": 8,
+                  "width": "fill"
+                },
+                "children": [
+                  {
+                    "id": "away-team",
+                    "type": "container",
+                    "name": "Away Team Row",
+                    "props": {
+                      "className": "team-row"
+                    },
+                    "style": {
+                      "direction": "row",
+                      "align": "center",
+                      "justify": "between",
+                      "gap": 12
+                    },
+                    "children": [
+                      {
+                        "id": "away-identity",
+                        "type": "container",
+                        "name": "Away Team Identity",
+                        "props": {
+                          "className": "team-identity"
+                        },
+                        "style": {
+                          "direction": "row",
+                          "align": "center",
+                          "gap": 10
+                        },
+                        "children": [
+                          {
+                            "id": "away-logo",
+                            "type": "team-logo",
+                            "name": "Away Team Logo",
+                            "props": {
+                              "side": "away"
+                            },
+                            "style": {
+                              "width": 29,
+                              "height": 29,
+                              "radius": 6
+                            }
+                          },
+                          {
+                            "id": "away-name",
+                            "type": "team-name",
+                            "name": "Away Team Name",
+                            "props": {
+                              "side": "away"
+                            },
+                            "style": {
+                              "fontSize": 12,
+                              "fontWeight": 600,
+                              "color": "token.text"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "away-score",
+                        "type": "team-points",
+                        "name": "Away Team Score",
+                        "props": {
+                          "side": "away"
+                        },
+                        "style": {
+                          "fontSize": 20,
+                          "fontWeight": 700,
+                          "color": "token.text"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "id": "home-team",
+                    "type": "container",
+                    "name": "Home Team Row",
+                    "props": {
+                      "className": "team-row"
+                    },
+                    "style": {
+                      "direction": "row",
+                      "align": "center",
+                      "justify": "between",
+                      "gap": 12
+                    },
+                    "children": [
+                      {
+                        "id": "home-identity",
+                        "type": "container",
+                        "name": "Home Team Identity",
+                        "props": {
+                          "className": "team-identity"
+                        },
+                        "style": {
+                          "direction": "row",
+                          "align": "center",
+                          "gap": 10
+                        },
+                        "children": [
+                          {
+                            "id": "home-logo",
+                            "type": "team-logo",
+                            "name": "Home Team Logo",
+                            "props": {
+                              "side": "home"
+                            },
+                            "style": {
+                              "width": 29,
+                              "height": 29,
+                              "radius": 6
+                            }
+                          },
+                          {
+                            "id": "home-name",
+                            "type": "team-name",
+                            "name": "Home Team Name",
+                            "props": {
+                              "side": "home"
+                            },
+                            "style": {
+                              "fontSize": 12,
+                              "fontWeight": 600,
+                              "color": "token.text"
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "id": "home-score",
+                        "type": "team-points",
+                        "name": "Home Team Score",
+                        "props": {
+                          "side": "home"
+                        },
+                        "style": {
+                          "fontSize": 20,
+                          "fontWeight": 700,
+                          "color": "token.text"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "id": "game-context",
+                "type": "game-context",
+                "name": "Period / Game Context",
+                "props": {
+                  "className": "game-context"
+                },
+                "style": {
+                  "fontSize": 10,
+                  "color": "token.muted",
+                  "textAlign": "right"
+                }
+              }
+            ]
+          },
+          {
+            "id": "demo-note",
+            "type": "demo-note",
+            "name": "Demo Notice",
+            "props": {
+              "className": "demo-note"
+            },
+            "style": {
+              "fontSize": 8,
+              "color": "token.muted",
+              "padding": [
+                6,
+                14
+              ]
+            }
+          }
+        ]
+      }
+    ]
   }
 }
