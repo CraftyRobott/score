@@ -114,6 +114,37 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("cs-favorites", JSON.stringify(favorites));
   }, [favorites]);
+  useEffect(() => { localStorage.setItem("cs-followed", JSON.stringify(followed)); }, [followed]);
+  useEffect(() => {
+    if (section !== "teams" || schools.length) return;
+    let cancelled = false;
+    setSchoolLoading(true);
+    fetch(`${API_BASE_URL}/api/schools-index`)
+      .then(response => { if (!response.ok) throw new Error(`Directory returned ${response.status}`); return response.json(); })
+      .then(raw => { if (!cancelled) setSchools(getSchools(raw)); })
+      .catch(error => { if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load schools."); })
+      .finally(() => { if (!cancelled) setSchoolLoading(false); });
+    return () => { cancelled = true; };
+  }, [section, schools.length]);
+  useEffect(() => {
+    if (section !== "teams" || !selectedSchool) return;
+    let cancelled = false;
+    setTeamLoading(true);
+    setTeamError("");
+    setTeamGames([]);
+    const year = String(new Date().getFullYear());
+    fetch(`${API_BASE_URL}/api/schedule-alt/${teamSport}/${apiDivision(teamDivision)}/${year}`)
+      .then(response => { if (!response.ok) throw new Error(`Schedule provider returned ${response.status}`); return response.json(); })
+      .then(raw => {
+        if (cancelled) return;
+        const parsed = getTeamSchedule(raw, selectedSchool);
+        setTeamGames(parsed);
+        if (!parsed.length) setTeamError("The schedule provider did not return readable games for this team and season.");
+      })
+      .catch(error => { if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load this schedule."); })
+      .finally(() => { if (!cancelled) setTeamLoading(false); });
+    return () => { cancelled = true; };
+  }, [section, selectedSchool, teamSport, teamDivision]);
 
   const visibleGames = useMemo(() => games.filter(game => {
     if (statusFilter !== "all" && game.status !== statusFilter) return false;
