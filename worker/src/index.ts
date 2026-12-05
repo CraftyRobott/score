@@ -36,6 +36,70 @@ async function proxyPath(path: string, origin: string | null): Promise<Response>
     await cache.put(key,response.clone()); return response;
   } catch { return respond(JSON.stringify({error:"Could not reach the NCAA data provider."}),502,origin,{"Content-Type":"application/json"}); }
 }
+
+async function rankingsHistoryResponse(year: number, week: number, origin: string | null): Promise<Response> {
+  const key = new Request(`https://college-scores-cache.invalid/api/rankings-history/${year}/${week}`);
+  const cache = caches.default;
+  const cached = await cache.match(key);
+  if (cached) { const headers = new Headers(cached.headers); corsHeaders(origin).forEach((v,k)=>headers.set(k,v)); return new Response(cached.body,{status:cached.status,headers}); }
+  const headers = { Accept: "application/json", Origin: "https://www.espn.com", Referer: "https://www.espn.com/", "User-Agent": "Mozilla/5.0" };
+  try {
+    const base = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football";
+    const indexUrl = `${base}/seasons/${year}/types/2/weeks/${week}/rankings?limit=100&lang=en&region=us`;
+    const indexResponse = await fetch(indexUrl, { headers });
+    if (indexResponse.status === 404) {
+      const empty = respond(JSON.stringify({polls:[],week}),200,origin,{"Content-Type":"application/json","Cache-Control":"public, max-age=21600, s-maxage=21600"});
+      await cache.put(key,empty.clone()); return empty;
+    }
+    if (!indexResponse.ok) throw new Error(`ESPN rankings index returned ${indexResponse.status}`);
+    const index = await indexResponse.json() as {items?: Array<{ $ref?: string }>};
+    const refs = (index.items || []).map(item => item.$ref).filter((value): value is string => !!value);
+    const pollResponses = await Promise.all(refs.map(async ref => {
+      try { const response = await fetch(ref, { headers }); return response.ok ? await response.json() as Record<string, any> : null; }
+      catch { return null; }
+    }));
+    const wanted = pollResponses.filter((poll): poll is Record<string, any> => {
+      const descriptor = `${poll?.type || ""} ${poll?.name || ""} ${poll?.shortName || ""}`.toLowerCase();
+      return /\bap\b|associated press|cfp|college football playoff|playoff committee/.test(descriptor);
+    });
+    const teamResponse = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=500", { headers });
+    const teamPayload = teamResponse.ok ? await teamResponse.json() as Record<string, any> : {};
+    const teamsById: Record<string, Record<string, any>> = {};
+    const walkTeams = (value: any): void => {
+      if (!value || typeof value !== "object") return;
+      if (Array.isArray(value)) { value.forEach(walkTeams); return; }
+      if (value.id && (value.displayName || value.location || value.nickname)) teamsById[String(value.id)] = value;
+      Object.values(value).forEach(walkTeams);
+    };
+    walkTeams(teamPayload);
+    const polls = wanted.map(poll => {
+      const descriptor = `${poll.type || ""} ${poll.name || ""} ${poll.shortName || ""}`.toLowerCase();
+      const type = /\bap\b|associated press/.test(descriptor) ? "ap" : "cfp";
+      const ranks = (Array.isArray(poll.ranks) ? poll.ranks : []).map((entry: Record<string, any>) => {
+        const teamRef = entry.team?.$ref || "";
+        const teamId = String(entry.team?.id || teamRef.match(/\/teams\/(\d+)/)?.[1] || "");
+        const team = teamsById[teamId] || entry.team || {};
+        return {
+          rank: Number(entry.current ?? entry.rank),
+          team: {
+            id: teamId,
+            displayName: team.displayName || team.fullName || team.name || "",
+            location: team.location || team.shortDisplayName || "",
+            name: team.name || "",
+            nickname: team.nickname || "",
+          },
+          record: entry.record?.summary || entry.recordSummary || "",
+        };
+      }).filter((entry: any) => Number.isFinite(entry.rank) && entry.rank > 0 && entry.team.id);
+      return {type, name:poll.name || (type === "cfp" ? "CFP Rankings" : "AP Top 25"), ranks};
+    }).filter(poll => poll.ranks.length);
+    const body = respond(JSON.stringify({polls,week}),200,origin,{"Content-Type":"application/json","Cache-Control":"public, max-age=21600, s-maxage=21600"});
+    await cache.put(key,body.clone()); return body;
+  } catch {
+    return respond(JSON.stringify({error:"Could not load historical rankings."}),502,origin,{"Content-Type":"application/json","Cache-Control":"no-store"});
+  }
+}
+
 async function rankingsResponse(origin: string | null): Promise<Response> {
   const key = new Request("https://college-scores-cache.invalid/api/rankings");
   const cache = caches.default;
@@ -59,6 +123,13 @@ export default {
     if (url.pathname === "/api/health") return respond(JSON.stringify({ok:true,service:"college-scores-worker"}),200,origin,{"Content-Type":"application/json","Cache-Control":"no-store"});
     if (url.pathname === "/api/schools-index") return proxyPath("schools-index",origin);
     if (url.pathname === "/api/rankings" || url.pathname === "/api/rankings/cfp") return rankingsResponse(origin);
+    const historyMatch = url.pathname.match(/^\/api\/rankings-history\/(\d{4})\/(\d{1,2})$/);
+    if (historyMatch) {
+      const year = Number(historyMatch[1]), week = Number(historyMatch[2]);
+      if (year < 2010 || year > new Date().getFullYear() + 1 || week < 1 || week > 25)
+        return respond(JSON.stringify({error:"Unsupported rankings history request."}),400,origin,{"Content-Type":"application/json"});
+      return rankingsHistoryResponse(year,week,origin);
+    }
     const scheduleParts = url.pathname.split("/").filter(Boolean);
     if (scheduleParts[0] === "api" && scheduleParts[1] === "schedule-alt" && scheduleParts.length === 5) {
       const [, , sport, division, year] = scheduleParts;
