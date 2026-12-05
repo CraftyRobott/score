@@ -154,7 +154,8 @@ export default function App() {
         <div className="brand-symbol"><span /><span /><span /></div>
         <span className="brand-name">COLLEGE<span> / </span>SCORES</span>
       </a>
-      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>\n      <div className="topbar-right">
+      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>
+      <div className="topbar-right">
         <div className="data-indicator"><span className="data-dot" />{DATA_MODE === "demo" ? "PREVIEW DATA" : "NCAA DATA"}</div>
         <button className="icon-button theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
