@@ -45,7 +45,8 @@ async function proxyPath(path: string, origin: string | null): Promise<Response>
     await cache.put(key,response.clone());return response;
   }catch{return respond(JSON.stringify({error:"Could not reach the NCAA data provider."}),502,origin,{"Content-Type":"application/json"});}
 }
-\nexport default {
+
+export default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
@@ -67,9 +68,9 @@ async function proxyPath(path: string, origin: string | null): Promise<Response>
     }
 
     if (url.pathname === "/api/schools-index") return proxyPath("schools-index", origin);
-    const scheduleMatch = url.pathname.match(/^\\/api\\/schedule-alt\\/([a-z-]+)\\/([a-z0-9-]+)\\/(\\d{4})\\/?$/);
-    if (scheduleMatch) {
-      const [, sport, division, year] = scheduleMatch;
+    const scheduleParts = url.pathname.split("/").filter(Boolean);
+    if (scheduleParts[0] === "api" && scheduleParts[1] === "schedule-alt" && scheduleParts.length === 5) {
+      const [, , sport, division, year] = scheduleParts;
       if (!ALLOWED_SPORTS.has(sport) || !ALLOWED_DIVISIONS.has(division) || Number(year) < 2010 || Number(year) > new Date().getFullYear()+1)
         return respond(JSON.stringify({error:"Unsupported schedule request."}),400,origin,{"Content-Type":"application/json"});
       return proxyPath(`schedule-alt/${sport}/${division}/${year}`,origin);
