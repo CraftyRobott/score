@@ -3,7 +3,7 @@ import { RefreshCw, Trophy, ArrowUp, ArrowDown, Minus, ExternalLink } from "luci
 
 type PollId = "ap" | "coaches" | "cfp";
 type RankingTeam = { rank: number; school: string; record: string; previous: number };
-type Poll = { name: string; type: string; occurrence?: { number?: number; displayValue?: string }; ranks?: Array<{ current?: number; previous?: number; points?: number; firstPlaceVotes?: number; team?: { displayName?: string; record?: { summary?: string } } }> };
+type Poll = { name?: string; shortName?: string; type?: string; headline?: string; occurrence?: { number?: number; displayValue?: string }; ranks?: Array<{ current?: number; rank?: number; previous?: number; points?: number; firstPlaceVotes?: number; team?: { displayName?: string; name?: string; recordSummary?: string; record?: { summary?: string } }; recordSummary?: string }> };
 type RankingsResponse = { rankings?: Poll[]; week?: string; updated?: string };
 
 const POLLS: { id: PollId; label: string; title: string; source: string }[] = [
@@ -12,12 +12,19 @@ const POLLS: { id: PollId; label: string; title: string; source: string }[] = [
   { id: "cfp", label: "CFP", title: "COLLEGE FOOTBALL PLAYOFF", source: "https://collegefootballplayoff.com/" },
 ];
 
+function matchesPoll(poll: Poll, id: PollId): boolean {
+  const descriptor = `${poll.type || ""} ${poll.name || ""} ${poll.shortName || ""} ${poll.headline || ""}`.toLowerCase();
+  if (id === "ap") return /\bap\b|associated press/.test(descriptor);
+  if (id === "coaches") return /coach|usa today|afca/.test(descriptor);
+  return /cfp|college football playoff|playoff committee/.test(descriptor);
+}
+
 function parsePoll(poll?: Poll): RankingTeam[] {
   if (!Array.isArray(poll?.ranks)) return [];
   return poll.ranks.map(row => ({
-    rank: Number(row.current),
-    school: row.team?.displayName || "",
-    record: row.team?.record?.summary || "",
+    rank: Number(row.current ?? row.rank),
+    school: row.team?.displayName || row.team?.name || "",
+    record: row.team?.recordSummary || row.team?.record?.summary || row.recordSummary || "",
     previous: Number(row.previous ?? 0),
   })).filter(row => Number.isFinite(row.rank) && row.rank > 0 && row.school).sort((a,b) => a.rank-b.rank).slice(0,25);
 }
@@ -57,7 +64,7 @@ export function RankingsPanel({ apiBaseUrl }: { apiBaseUrl: string }) {
   }, [apiBaseUrl, reload]);
 
   const selected = POLLS.find(p => p.id === active)!;
-  const poll = polls.find(p => p.type.toLowerCase() === active || (active === "coaches" && /coach/i.test(p.name)) || (active === "cfp" && /playoff|cfp/i.test(p.name)));
+  const poll = polls.find(p => matchesPoll(p, active));
   const teams = parsePoll(poll);
   const week = poll?.occurrence?.displayValue || (poll?.occurrence?.number ? `WEEK ${poll.occurrence.number}` : "");
 
@@ -76,7 +83,7 @@ export function RankingsPanel({ apiBaseUrl }: { apiBaseUrl: string }) {
     </div>
     {loading ? <div className="empty-state"><div className="loader"/><strong>Loading {selected.label} Top 25</strong><span>Fetching the latest published poll…</span></div> :
       error ? <div className="empty-state error-state"><Trophy size={24}/><strong>Rankings unavailable</strong><span>{error}</span><button className="outline-button" onClick={() => setReload(value => value + 1)}>Try again</button></div> :
-      teams.length === 0 ? <div className="empty-state"><Trophy size={24}/><strong>{active === "cfp" ? "CFP rankings not released yet" : "Poll not available"}</strong><span>This poll has not published a ranking for the current season yet.</span></div> :
+      teams.length === 0 ? <div className="empty-state"><Trophy size={24}/><strong>{active === "cfp" ? "CFP rankings not released yet" : "Poll not available"}</strong><span>{active === "cfp" ? "The CFP committee has not released its rankings for this season yet." : "This poll could not be matched in the provider response."}</span></div> :
       <div className="cfp-table-wrap"><div className="cfp-table-head"><span>RANK</span><span>TEAM</span><span>RECORD</span><span>CHANGE</span></div>
         {teams.map(team => <div className={`cfp-row ${active === "cfp" && team.rank <= 4 ? "playoff-four" : ""}`} key={team.rank}>
           <strong className="cfp-rank">{String(team.rank).padStart(2, "0")}</strong><strong className="cfp-school">{team.school}</strong><span className="cfp-record">{team.record || "—"}</span><Movement current={team.rank} previous={team.previous}/>
