@@ -32,7 +32,20 @@ function respond(body: BodyInit | null, status: number, origin: string | null, e
   return new Response(body, { status, headers });
 }
 
-export default {
+
+async function proxyPath(path: string, origin: string | null): Promise<Response> {
+  const key = new Request(`https://college-scores-cache.invalid/${path}`);
+  const cache = caches.default; const cached = await cache.match(key);
+  if(cached){const headers=new Headers(cached.headers);corsHeaders(origin).forEach((v,k)=>headers.set(k,v));return new Response(cached.body,{status:cached.status,headers});}
+  try{
+    const upstream=await fetch(`${NCAA_API_BASE}/${path}`,{headers:{Accept:"application/json"}});
+    const body=await upstream.text();
+    if(!upstream.ok)return respond(JSON.stringify({error:"The NCAA data provider returned an error.",providerStatus:upstream.status}),upstream.status,origin,{"Content-Type":"application/json"});
+    const response=respond(body,200,origin,{"Content-Type":upstream.headers.get("Content-Type")||"application/json","Cache-Control":"public, max-age=1800, s-maxage=1800"});
+    await cache.put(key,response.clone());return response;
+  }catch{return respond(JSON.stringify({error:"Could not reach the NCAA data provider."}),502,origin,{"Content-Type":"application/json"});}
+}
+\nexport default {
   async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
     const origin = request.headers.get("Origin");
@@ -53,6 +66,14 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/schools-index") return proxyPath("schools-index", origin);
+    const scheduleMatch = url.pathname.match(/^\\/api\\/schedule-alt\\/([a-z-]+)\\/([a-z0-9-]+)\\/(\\d{4})\\/?$/);
+    if (scheduleMatch) {
+      const [, sport, division, year] = scheduleMatch;
+      if (!ALLOWED_SPORTS.has(sport) || !ALLOWED_DIVISIONS.has(division) || Number(year) < 2010 || Number(year) > new Date().getFullYear()+1)
+        return respond(JSON.stringify({error:"Unsupported schedule request."}),400,origin,{"Content-Type":"application/json"});
+      return proxyPath(`schedule-alt/${sport}/${division}/${year}`,origin);
+    }
     const match = url.pathname.match(/^\/api\/scoreboard\/([a-z-]+)\/([a-z0-9-]+)\/?$/);
     if (!match) {
       return respond(JSON.stringify({ error: "Route not found." }), 404, origin, {

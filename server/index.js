@@ -9,6 +9,18 @@ const allowedSports = new Set(["football","basketball-men","basketball-women","b
 const allowedDivisions = new Set(["fbs","fcs","d1","d2","d3","nc"]);
 app.use(express.json());
 app.get("/api/health", (_req,res) => res.json({ok:true,service:"college-scores-api",timestamp:new Date().toISOString()}));
+
+app.get("/api/schools-index", async (_req,res) => {
+ const key="schools-index",cached=cache.get(key);if(cached&&Date.now()-cached.at<1800000)return res.json(cached.data);
+ try{const upstream=await fetch(`${NCAA_API_BASE}/schools-index`,{signal:AbortSignal.timeout(15000)});if(!upstream.ok)return res.status(upstream.status).json({error:"School directory provider error."});const data=await upstream.json();cache.set(key,{at:Date.now(),data});res.set("Cache-Control","public, max-age=1800").json(data);}
+ catch(error){res.status(502).json({error:"Could not load school directory.",detail:error instanceof Error?error.message:"Unknown error"});}
+});
+app.get("/api/schedule-alt/:sport/:division/:year", async (req,res) => {
+ const {sport,division,year}=req.params;if(!allowedSports.has(sport)||!allowedDivisions.has(division)||!/^20\\d{2}$/.test(year))return res.status(400).json({error:"Unsupported schedule request."});
+ const key=`schedule:${sport}:${division}:${year}`,cached=cache.get(key);if(cached&&Date.now()-cached.at<1800000)return res.json(cached.data);
+ try{const upstream=await fetch(`${NCAA_API_BASE}/schedule-alt/${sport}/${division}/${year}`,{signal:AbortSignal.timeout(20000)});if(!upstream.ok)return res.status(upstream.status).json({error:"Schedule provider error.",providerStatus:upstream.status});const data=await upstream.json();cache.set(key,{at:Date.now(),data});res.set("Cache-Control","public, max-age=1800").json(data);}
+ catch(error){res.status(502).json({error:"Could not load schedule.",detail:error instanceof Error?error.message:"Unknown error"});}
+});
 app.get("/api/scoreboard/:sport/:division", async (req,res) => {
   const {sport,division}=req.params;
   if(!allowedSports.has(sport)) return res.status(400).json({error:"Unsupported sport."});

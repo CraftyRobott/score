@@ -14,6 +14,32 @@ import type { LayoutDocument } from "./layouts/types";
 const DATA_MODE = import.meta.env.VITE_DATA_MODE || "demo";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
 
+
+type School = { name: string; longName?: string; slug: string };
+type TeamScheduleGame = { id:string; date:string; opponent:string; home:boolean; score:string; status:"final"|"live"|"upcoming"; result?:string };
+function getSchools(raw: unknown): School[] {
+ const out=new Map<string,School>();
+ const walk=(v:unknown):void=>{if(!v||typeof v!=="object")return;if(Array.isArray(v)){v.forEach(walk);return;}
+ const o=v as Record<string,unknown>;const slug=String(o.slug||o.team_seo||o.seo||"");const name=String(o.name||o.schoolName||o.shortName||o.longName||"");
+ if(slug&&name)out.set(slug,{slug,name,longName:String(o.longName||o.fullName||name)});
+ Object.values(o).forEach(walk);};
+ walk(raw);return [...out.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
+ const out:TeamScheduleGame[]=[];const seen=new Set<string>();const terms=[school.name,school.longName||"",school.slug.replace(/-/g," ")].map(x=>x.toLowerCase()).filter(Boolean);
+ const teamName=(v:unknown):string=>typeof v==="string"?v:v&&typeof v==="object"?String((v as Record<string,unknown>).name||(v as Record<string,unknown>).teamName||(v as Record<string,unknown>).shortName||""):"";
+ const walk=(v:unknown):void=>{if(!v||typeof v!=="object")return;if(Array.isArray(v)){v.forEach(walk);return;}const o=v as Record<string,unknown>;
+ const away=o.away||o.awayTeam||o.visitor;const home=o.home||o.homeTeam||o.host;const an=teamName(away)||String(o.awayTeamName||"");const hn=teamName(home)||String(o.homeTeamName||"");
+ if(an&&hn){const a=terms.some(t=>an.toLowerCase().includes(t)||t.includes(an.toLowerCase()));const h=terms.some(t=>hn.toLowerCase().includes(t)||t.includes(hn.toLowerCase()));
+ if(a||h){const isHome=h;const opp=isHome?an:hn;const av=away&&typeof away==="object"?(away as Record<string,unknown>).score:undefined;const hv=home&&typeof home==="object"?(home as Record<string,unknown>).score:undefined;
+ const as=o.awayScore??av;const hs=o.homeScore??hv;const mine=isHome?hs:as;const theirs=isHome?as:hs;const state=String(o.gameState||o.status||o.gameStatus||"").toLowerCase();const final=state.includes("final")||state==="f"||state.includes("complete");const live=state.includes("live")||state.includes("progress");
+ const status:TeamScheduleGame["status"]=final?"final":live?"live":"upcoming";const result=final&&mine!==undefined&&theirs!==undefined?(Number(mine)>Number(theirs)?"W":Number(mine)<Number(theirs)?"L":"T"):undefined;
+ const id=String(o.contestId||o.gameID||o.id||o.gameId||an+hn+String(o.date||""));if(!seen.has(id)){seen.add(id);const d=String(o.contestDate||o.gameDate||o.startDate||o.date||o.startTime||"");const m=d.match(/^(\d{2})-(\d{2})-(\d{4})$/);const date=m?new Date(Number(m[3]),Number(m[1])-1,Number(m[2])).toISOString():d;
+ out.push({id,date,opponent:opp,home:isHome,score:mine!==undefined&&theirs!==undefined?`${mine} - ${theirs}`:status==="upcoming"?"—":"Score unavailable",status,result});}}}
+ Object.values(o).forEach(walk);};walk(raw);return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
+}
+function fmtScheduleDate(v:string){if(!v)return "DATE TBD";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d);}
+
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
 }
@@ -34,6 +60,17 @@ export default function App() {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [showSports, setShowSports] = useState(false);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
+  const [section,setSection]=useState<"scoreboard"|"teams">("scoreboard");
+  const [schools,setSchools]=useState<School[]>([]);
+  const [schoolQuery,setSchoolQuery]=useState("");
+  const [selectedSchool,setSelectedSchool]=useState<School|null>(null);
+  const [schoolLoading,setSchoolLoading]=useState(false);
+  const [teamSport,setTeamSport]=useState<SportId>("football");
+  const [teamDivision,setTeamDivision]=useState("FBS");
+  const [teamGames,setTeamGames]=useState<TeamScheduleGame[]>([]);
+  const [teamLoading,setTeamLoading]=useState(false);
+  const [teamError,setTeamError]=useState("");
+  const [followed,setFollowed]=useState<string[]>(()=>JSON.parse(localStorage.getItem("cs-followed")||"[]"));
 
   const divisions = divisionsBySport[sport] || divisionsBySport.default;
 
@@ -117,7 +154,7 @@ export default function App() {
         <div className="brand-symbol"><span /><span /><span /></div>
         <span className="brand-name">COLLEGE<span> / </span>SCORES</span>
       </a>
-      <div className="topbar-right">
+      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>\n      <div className="topbar-right">
         <div className="data-indicator"><span className="data-dot" />{DATA_MODE === "demo" ? "PREVIEW DATA" : "NCAA DATA"}</div>
         <button className="icon-button theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">
           {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
@@ -136,7 +173,7 @@ export default function App() {
         <div className="hero-stamp"><span>COLLEGIATE</span><strong>ALL</strong><span>ATHLETICS</span><i>EST. 2026</i></div>
       </section>
 
-      <section className="scoreboard-section">
+      {section==="scoreboard" ? <section className="scoreboard-section">
         <div className="section-heading">
           <div>
             <div className="eyebrow"><span className="eyebrow-line" /> THE SCOREBOARD</div>

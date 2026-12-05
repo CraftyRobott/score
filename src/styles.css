@@ -429,3 +429,57 @@ footer { border-top:3px solid var(--line); }
   .bottom-callout { align-items:flex-start; }
   footer { gap:9px; }
 }
+
+
+/* Team schedules and section navigation */
+.main-nav{display:flex;align-items:center;gap:7px;margin-left:auto;margin-right:25px}
+.main-nav button{display:flex;align-items:center;gap:7px;padding:10px 12px;border:2px solid transparent;background:transparent;color:var(--muted);font:7px 'Press Start 2P',monospace}
+.main-nav button.active{background:var(--accent);border-color:#d9ffc8;color:var(--accent-ink);box-shadow:2px 2px 0 #315e37}
+.teams-section{padding:32px 0 52px;min-height:480px}
+.teams-section .section-heading{align-items:center}
+.team-search{width:min(330px,100%)}
+.team-search input{width:100%}
+.team-directory-intro{display:flex;align-items:center;gap:13px;padding:18px;margin:18px 0;border:3px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+.team-directory-intro>svg{color:var(--accent)}
+.team-directory-intro div,.selected-school-name{display:flex;flex-direction:column;gap:7px;min-width:0}
+.team-directory-intro strong,.selected-school-name strong{font:9px 'Press Start 2P',monospace;line-height:1.8}
+.team-directory-intro span{color:var(--muted)}
+.school-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.school-directory button{display:flex;align-items:center;gap:10px;min-width:0;padding:9px;border:2px solid var(--line);background:var(--panel);box-shadow:2px 2px 0 rgba(0,0,0,.25);text-align:left}
+.school-directory button:hover{background:var(--panel-hover)}
+.school-directory button>span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.school-directory button>svg{color:var(--muted)}
+.school-directory-mark,.school-crest,.opponent-mark{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border:2px solid var(--line);background:#102a49;color:white;font:9px 'Press Start 2P',monospace}
+.followed-school-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:12px 0}
+.followed-school-row>span,.selected-school-name>span,.team-schedule-filters label>span,.team-record-strip span,.team-schedule-title>span{font:7px 'Press Start 2P',monospace;color:var(--muted)}
+.followed-school-row button{padding:7px 9px;border:2px solid var(--line);background:var(--panel-2);color:var(--text)}
+.selected-school-panel{padding:14px;border:3px solid var(--line);background:var(--panel);box-shadow:var(--shadow)}
+.back-to-schools{display:flex;align-items:center;gap:7px;padding:0 0 14px;border:0;background:transparent;color:var(--muted);font:7px 'Press Start 2P',monospace}
+.selected-school-heading{display:flex;align-items:center;gap:12px}
+.school-crest{width:48px;height:48px}
+.selected-school-name{flex:1}
+.selected-school-name strong{overflow-wrap:anywhere}
+.follow-team{display:flex;align-items:center;gap:7px;padding:9px;border:2px solid var(--line);background:var(--panel-2);color:var(--text);font:7px 'Press Start 2P',monospace}
+.follow-team.followed{background:var(--accent);color:var(--accent-ink)}
+.team-schedule-filters{display:flex;gap:12px;margin-top:17px;padding-top:13px;border-top:2px solid var(--line)}
+.team-schedule-filters label{display:flex;flex-direction:column;gap:7px}
+.team-schedule-filters select{min-width:170px;padding:9px;border:2px solid var(--line);background:var(--panel-2);color:var(--text);font:8px 'Press Start 2P',monospace}
+.team-record-strip{display:grid;grid-template-columns:repeat(4,1fr);margin:16px 0 22px;border:2px solid var(--line);background:#0d1c31;color:white}
+.team-record-strip div{display:flex;flex-direction:column;align-items:center;gap:9px;padding:13px 4px;border-right:1px solid #37516e}
+.team-record-strip div:last-child{border:0}
+.team-record-strip span{color:#9bb1c8;text-align:center;font-size:6px}
+.team-record-strip strong{font:18px 'Press Start 2P',monospace;color:#a5ed79}
+.team-schedule-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 12px}
+.team-schedule-title h3{font:10px 'Press Start 2P',monospace;line-height:1.8;margin:0}
+.team-schedule-list{display:flex;flex-direction:column;gap:8px}
+.team-schedule-game{display:grid;grid-template-columns:115px minmax(0,1fr) 145px;align-items:center;gap:12px;padding:11px;border:2px solid var(--line);background:var(--panel);box-shadow:2px 2px 0 rgba(0,0,0,.25)}
+.schedule-date{display:flex;flex-direction:column;gap:5px;font-size:17px}
+.schedule-date small,.schedule-opponent small{color:var(--muted);font:7px 'Press Start 2P',monospace}
+.schedule-opponent{display:flex;align-items:center;gap:10px;min-width:0}
+.schedule-opponent>div:last-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.schedule-opponent strong{font-size:20px;font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.schedule-result{display:flex;align-items:center;justify-content:flex-end;gap:8px;font:9px 'Press Start 2P',monospace;text-align:right}
+.schedule-result b{display:grid;place-items:center;width:23px;height:23px;background:#345b3a;color:#c7ffab}
+.schedule-result.loss b{background:#713b3b;color:#ffc1b6}
+.schedule-result.win{color:var(--accent)}
+@media(max-width:760px){.topbar{height:auto;min-height:60px;flex-wrap:wrap;padding:8px 12px;gap:8px}.main-nav{order:3;width:100%;margin:0}.main-nav button{flex:1;justify-content:center;padding:9px 4px;font-size:6px}.topbar-right{margin-left:auto}.teams-section{padding:24px 0 38px}.teams-section .section-heading{align-items:stretch}.team-search{width:100%}.school-directory{grid-template-columns:1fr}.selected-school-heading{flex-wrap:wrap}.selected-school-name{flex-basis:calc(100% - 65px)}.follow-team{margin-left:60px}.team-schedule-filters{flex-wrap:wrap}.team-schedule-filters label{flex:1;min-width:125px}.team-schedule-filters select{width:100%;min-width:0;font-size:7px}.team-record-strip span{font-size:5px}.team-record-strip strong{font-size:12px}.team-schedule-game{grid-template-columns:78px minmax(0,1fr);gap:8px}.schedule-result{grid-column:2;justify-content:flex-start;margin-left:43px;font-size:7px}.team-schedule-title{align-items:flex-start;flex-direction:column}}
