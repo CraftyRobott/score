@@ -115,9 +115,48 @@ async function rankingsHistoryResponse(year: number, week: number, origin: strin
       coreError = error instanceof Error ? error.message : "Core API request failed";
     }
 
-    // The site rankings endpoint supports season/week parameters and is a
-    // secondary source. Only accept it when ESPN confirms the requested week;
-    // never substitute today's poll for an old game.
+    // ESPN Core v2 is returning HTTP 403 from some edge locations. Its
+    // public CDN rankings page supports explicit season/week parameters and
+    // preserves historical AP poll snapshots, so use it as the AP fallback.
+    // Response shape: { content: { data: { rankings: [{ name, ranks: [...] }] } } }.
+    if (!polls.some(p => p.type === "ap")) {
+      try {
+        const cdnUrl = `https://cdn.espn.com/core/college-football/rankings?xhr=1&week=${week}&year=${year}&seasontype=2`;
+        const cdnResponse = await fetch(cdnUrl, { headers });
+        if (cdnResponse.ok) {
+          const cdnPayload = await cdnResponse.json() as Record<string, any>;
+          const cdnPolls = cdnPayload.content?.data?.rankings ||
+            cdnPayload.content?.rankings || cdnPayload.rankings || [];
+          const apPoll = cdnPolls.find((poll: Record<string, any>) =>
+            /\bap\b|associated press/i.test(`${poll.name || ""} ${poll.short_name || ""}`)
+          );
+          if (apPoll && Array.isArray(apPoll.ranks)) {
+            const ranks = apPoll.ranks.map((entry: Record<string, any>) => {
+              const teamUrl = String(entry.team_url || "");
+              const teamId = teamUrl.match(/\/id\/(\d+)/)?.[1] || "";
+              return {
+                rank: Number(entry.rank),
+                team: {
+                  id: teamId,
+                  displayName: entry.team_display_name || "",
+                  location: entry.team_display_name || "",
+                  name: entry.team_display_name || "",
+                  nickname: "",
+                },
+                record: entry.formatted_record || "",
+              };
+            }).filter((entry: any) => Number.isFinite(entry.rank) && entry.rank > 0 && entry.team.id);
+            if (ranks.length) polls.push({ type: "ap", name: apPoll.name || "AP Top 25", ranks });
+          }
+        }
+      } catch {
+        // Continue to the Site v2 fallback below.
+      }
+    }
+
+    // Site v2 is a last-resort source. Only accept a snapshot when ESPN
+    // explicitly labels it with the requested week; never use today's poll
+    // as a substitute for a historical game.
     if (!polls.some(p => p.type === "ap")) {
       try {
         const siteUrl = `https://site.api.espn.com/apis/site/v2/sports/football/college-football/rankings?season=${year}&week=${week}`;
