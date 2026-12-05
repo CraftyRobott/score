@@ -3,7 +3,7 @@ import type { ChangeEvent } from "react";
 import { MenuRenderer } from "../src/layouts/MenuRenderer";
 import type { LayoutDocument, LayoutNode, LayoutNodeType, LayoutStyle } from "../src/layouts/types";
 import type { Game } from "../src/types";
-import starter from "../src/layouts/defaultScoreboard.layout.json";
+import starter from "../src/layouts/scoreboardCards.layout.json";
 
 const clone = <T,>(value:T):T => JSON.parse(JSON.stringify(value));
 const starterDoc = starter as unknown as LayoutDocument;
