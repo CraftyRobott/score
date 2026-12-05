@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700;800&display=swap');
 
 :root {
   font-family: 'DM Sans', sans-serif;
@@ -175,4 +175,257 @@ footer { border-top:1px solid var(--line); padding:18px 0 25px; display:flex; ju
   .callout-mark { display:none; }
   footer { gap:10px; flex-wrap:wrap; }
   footer span:nth-child(2) { order:3; width:100%; }
+}
+
+
+/* Retro Bowl-inspired game-menu visual system */
+:root {
+  font-family: 'VT323', monospace;
+  --bg: #142743;
+  --panel: #21436b;
+  --panel-2: #193656;
+  --panel-hover: #2d5680;
+  --text: #f5f7f3;
+  --muted: #c4d4e4;
+  --faint: #8da8c2;
+  --line: #091a30;
+  --accent: #8ee36b;
+  --accent-ink: #102b1c;
+  --live: #ff6d55;
+  --shadow: 4px 4px 0 rgba(4, 16, 31, .75);
+}
+:root[data-theme="light"] {
+  --bg: #c8d8e8;
+  --panel: #edf3f8;
+  --panel-2: #dce8f2;
+  --panel-hover: #d0e0ed;
+  --text: #152b45;
+  --muted: #3f5872;
+  --faint: #6c8298;
+  --line: #18314c;
+  --accent: #2e8b4c;
+  --accent-ink: #fff;
+  --live: #d84d3b;
+  --shadow: 4px 4px 0 rgba(24, 49, 76, .22);
+}
+body {
+  background-color: var(--bg);
+  background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px);
+  background-size: 8px 8px;
+  font-family: 'VT323', monospace;
+  font-size: 19px;
+}
+.topbar {
+  height: 66px;
+  background: #0d1c31;
+  border-bottom: 3px solid #050f1e;
+  box-shadow: 0 3px 0 rgba(0,0,0,.18);
+}
+.brand-name {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 13px;
+  letter-spacing: -1px;
+  color: #fff;
+}
+.brand-name span { color: var(--accent); }
+.brand-symbol span { background: var(--accent); transform:none; width:6px; }
+.data-indicator,.eyebrow,.division-select-wrap span,.results-caption,.conference,.game-status,.modal-top,.modal-league,.modal-status,footer {
+  font-family: 'Press Start 2P', monospace;
+  font-size: 8px;
+  letter-spacing: 0;
+  line-height: 1.7;
+}
+.icon-button,.profile-button,.division-select-wrap select,.filter-chip,.tool-button,.search-box,.outline-button {
+  border: 2px solid var(--line);
+  border-radius: 0;
+  box-shadow: 2px 2px 0 rgba(4,16,31,.55);
+}
+.icon-button { background: var(--panel-2); color: var(--text); width: 38px; height: 38px; }
+.icon-button:hover { background: var(--accent); color: var(--accent-ink); }
+.profile-button { background: var(--panel); color: var(--text); font-family:'Press Start 2P',monospace; font-size:8px; padding:10px; }
+.page { max-width: 1120px; }
+.hero {
+  min-height: 210px;
+  padding: 34px 0 28px;
+  border-bottom: 3px solid var(--line);
+}
+.hero:after { display:none; }
+.eyebrow { color: var(--accent); }
+.eyebrow-line { width: 12px; height: 4px; }
+h1 {
+  font-family: 'Press Start 2P', monospace;
+  font-size: clamp(23px, 3.5vw, 38px);
+  line-height: 1.55;
+  letter-spacing: -1.5px;
+  margin: 16px 0 8px;
+}
+h1 em { color: var(--accent); }
+.hero-copy { font-size: 21px; color: var(--muted); line-height: 1.2; }
+.hero-stamp { display:none; }
+.scoreboard-section { padding: 25px 0 42px; }
+.section-heading { align-items:center; margin-bottom:16px; }
+h2 {
+  font-family:'Press Start 2P',monospace;
+  font-size: 17px;
+  line-height:1.7;
+  letter-spacing:-1px;
+}
+.date-label { font-size:19px; color:var(--text); }
+.sport-bar {
+  background:#0d1c31;
+  border:3px solid #050f1e;
+  padding:7px;
+  gap:8px;
+}
+.sport-tabs { gap:6px; }
+.sport-tab {
+  border:2px solid transparent;
+  border-bottom:2px solid transparent;
+  background:var(--panel);
+  color:var(--muted);
+  padding:10px 12px;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;
+  line-height:1.6;
+  box-shadow:2px 2px 0 rgba(0,0,0,.3);
+}
+.sport-tab:hover { color:#fff; background:var(--panel-hover); }
+.sport-tab.active {
+  color:var(--accent-ink);
+  background:var(--accent);
+  border:2px solid #d9ffc8;
+  box-shadow:2px 2px 0 #315e37;
+}
+.division-select-wrap select {
+  background:var(--panel);
+  color:var(--text);
+  padding:10px 28px 10px 10px;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;
+}
+.expanded-sports {
+  background:#0d1c31;
+  border:3px solid #050f1e;
+  border-top:0;
+  padding:10px;
+}
+.expanded-sports-title { font-family:'Press Start 2P',monospace; font-size:8px; }
+.expanded-sports button {
+  border:2px solid var(--line);
+  border-radius:0;
+  box-shadow:2px 2px 0 rgba(0,0,0,.35);
+  font-size:18px;
+}
+.filter-row { padding:13px 0; }
+.status-filters,.filter-tools { gap:8px; }
+.filter-chip,.tool-button {
+  padding:10px 12px;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;
+  line-height:1.6;
+  background:var(--panel);
+  color:var(--text);
+}
+.filter-chip.selected,.tool-button.selected {
+  background:var(--accent);
+  color:var(--accent-ink);
+  border-color:#d9ffc8;
+}
+.search-box { background:var(--panel); color:var(--text); }
+.search-box input { font-family:'VT323',monospace; font-size:19px; }
+.results-caption { padding:12px 2px; }
+.games-grid { gap:14px; }
+.game-card {
+  background:var(--panel) !important;
+  border:3px solid var(--line) !important;
+  border-radius:0 !important;
+  box-shadow:var(--shadow);
+  transition:transform .12s, box-shadow .12s;
+}
+.game-card:hover {
+  transform:translate(-1px,-1px);
+  box-shadow:5px 5px 0 rgba(4,16,31,.75);
+  border-color:var(--line);
+}
+.game-card-top { padding:12px 14px 5px; }
+.conference { color:var(--accent); }
+.game-status { font-size:8px; color:var(--muted); }
+.game-status.live { color:#ff927e; }
+.favorite-button { border:2px solid var(--line); background:var(--panel-2); border-radius:0; }
+.game-main { padding:8px 14px 14px; }
+.teams { gap:10px; }
+.team-mark {
+  border:2px solid var(--line);
+  border-radius:0;
+  background:#102a49;
+  color:#fff;
+  width:34px;
+  height:34px;
+  font-family:'Press Start 2P',monospace;
+  font-size:8px;
+}
+.team-name { font-family:'VT323',monospace; font-size:22px; font-weight:400; color:var(--text); }
+.rank { font-family:'Press Start 2P',monospace; font-size:8px; }
+.team-score {
+  font-family:'Press Start 2P',monospace;
+  font-size:20px;
+  min-width:34px;
+}
+.winner .team-name,.winning-score { color:var(--accent); }
+.game-context { font-family:'Press Start 2P',monospace; font-size:8px; line-height:1.8; }
+.demo-note { font-family:'Press Start 2P',monospace; font-size:7px; border-top:2px solid var(--line); }
+.empty-state {
+  border:3px dashed var(--line);
+  border-radius:0;
+  background:var(--panel);
+  box-shadow:var(--shadow);
+}
+.empty-state strong { font-family:'Press Start 2P',monospace; font-size:10px; line-height:1.8; }
+.empty-state span { font-size:19px; }
+.loader { border-radius:0; }
+.bottom-callout {
+  border:3px solid var(--line);
+  border-radius:0;
+  background:var(--panel);
+  box-shadow:var(--shadow);
+}
+.callout-icon { border-radius:0; border:2px solid var(--line); background:var(--panel-2); }
+.bottom-callout strong { font-family:'Press Start 2P',monospace; font-size:9px; line-height:1.8; }
+.bottom-callout span { font-size:18px; }
+footer { border-top:3px solid var(--line); }
+.modal-backdrop { background:rgba(4,12,24,.82); }
+.game-modal {
+  border:3px solid var(--line);
+  border-radius:0;
+  box-shadow:7px 7px 0 rgba(0,0,0,.55);
+}
+.modal-team { border-bottom:2px solid var(--line); }
+.modal-team strong { font-family:'VT323',monospace; font-size:23px; }
+.modal-team b { font-family:'Press Start 2P',monospace; font-size:19px; }
+.modal-footnote { font-size:17px; }
+@media (max-width:760px) {
+  .topbar { height:58px; padding:0 12px; }
+  .brand { gap:8px; }
+  .brand-name { font-size:10px; }
+  .topbar-right { gap:7px; }
+  .profile-button { display:none; }
+  .page { width:calc(100% - 24px); }
+  .hero { min-height:170px; padding:25px 0 20px; }
+  h1 { font-size:clamp(17px, 5vw, 26px); line-height:1.7; }
+  .hero-copy { font-size:18px; }
+  .section-heading { align-items:flex-start; flex-direction:column; gap:10px; }
+  .date-control { width:100%; }
+  .sport-bar { align-items:stretch; flex-direction:column; }
+  .sport-tabs { width:100%; overflow-x:auto; }
+  .sport-tab { padding:10px 9px; white-space:nowrap; }
+  .division-select-wrap { align-self:flex-end; padding-bottom:2px; }
+  .filter-row { flex-direction:column; align-items:stretch; }
+  .status-filters { overflow-x:auto; padding-bottom:4px; }
+  .filter-chip { white-space:nowrap; }
+  .filter-tools { justify-content:space-between; }
+  .search-box { flex:1; }
+  .games-grid { grid-template-columns:1fr; }
+  .expanded-sports { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .bottom-callout { align-items:flex-start; }
+  footer { gap:9px; }
 }

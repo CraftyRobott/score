@@ -11,23 +11,23 @@
     "light": {
       "name": "Light",
       "tokens": {
-        "background": "#f2f3ed",
-        "surface": "#ffffff",
-        "text": "#17221b",
-        "muted": "#657269",
-        "accent": "#527b1f",
-        "line": "#dfe4da"
+        "background": "#c8d8e8",
+        "surface": "#edf3f8",
+        "text": "#152b45",
+        "muted": "#3f5872",
+        "accent": "#2e8b4c",
+        "line": "#18314c"
       }
     },
     "dark": {
       "name": "Dark",
       "tokens": {
-        "background": "#101915",
-        "surface": "#17221c",
-        "text": "#e9eee8",
-        "muted": "#94a398",
-        "accent": "#c5f36a",
-        "line": "#2a3a30"
+        "background": "#142743",
+        "surface": "#21436b",
+        "text": "#f5f7f3",
+        "muted": "#c4d4e4",
+        "accent": "#8ee36b",
+        "line": "#091a30"
       }
     }
   },
@@ -48,8 +48,8 @@
         "style": {
           "background": "token.surface",
           "borderColor": "token.line",
-          "borderWidth": 1,
-          "radius": 9,
+          "borderWidth": 3,
+          "radius": 0,
           "padding": 0
         },
         "children": [
