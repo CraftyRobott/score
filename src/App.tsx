@@ -46,7 +46,8 @@ function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
   return String(value(names,["short","char6","seo"])||value(schoolObj,["name","shortName"])||value(teamObj,["name","shortName"])||"");
  };
  const norm=(s:string)=>s.toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
- const matches=(candidate:string)=>{const n=norm(candidate);return !!n&&terms.some(t=>n===t||n.includes(t)||t.includes(n));};
+ // Exact matching prevents Tennessee from matching Tennessee Tech or Tennessee State.
+ const matches=(candidate:string)=>{const n=norm(candidate);return !!n&&terms.includes(n);};
  const walk=(v:unknown):void=>{
   if(!v||typeof v!=="object")return;
   if(Array.isArray(v)){v.forEach(walk);return;}
@@ -178,19 +179,22 @@ export default function App() {
         if (teamSport !== "football") throw new Error("Full-season team schedules are currently being connected for football first.");
         const divisions = divisionsBySport.football;
         const allGames: unknown[] = [];
-        // Load all four NCAA football divisions into one season schedule.
-        for (const division of divisions) {
-          const indexResponse = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(division)}/${year}`);
-          if (!indexResponse.ok) throw new Error(`${division} schedule index returned ${indexResponse.status}`);
-          const indexData = await indexResponse.json();
-          const weeks = Array.isArray(indexData?.data?.schedules?.games) ? indexData.data.schedules.games.length : 0;
-          if (!weeks) continue;
-          for (let week = 1; week <= weeks; week++) {
+        // Fetch schedule indexes together, then request weekly scoreboards in
+        // small parallel batches instead of making every request serially.
+        const weekCounts = await Promise.all(divisions.map(async division => {
+          const response = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(division)}/${year}`);
+          if (!response.ok) throw new Error(`${division} schedule index returned ${response.status}`);
+          const data = await response.json();
+          return { division, weeks: Array.isArray(data?.data?.schedules?.games) ? data.data.schedules.games.length : 0 };
+        }));
+        const maxWeeks = Math.max(0, ...weekCounts.map(x => x.weeks));
+        for (let week = 1; week <= maxWeeks; week++) {
+          const batch = await Promise.all(weekCounts.filter(x => week <= x.weeks).map(async ({division}) => {
             const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${week}`);
             if (!response.ok) throw new Error(`Could not load ${division} football week ${week} (HTTP ${response.status})`);
-            allGames.push(await response.json());
-            await new Promise(resolve => window.setTimeout(resolve, 350));
-          }
+            return response.json();
+          }));
+          allGames.push(...batch);
         }
         if (cancelled) return;
         const parsed = getTeamSchedule(allGames, currentSchool);
