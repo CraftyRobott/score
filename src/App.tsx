@@ -10,6 +10,7 @@ import { normalizeNCAA } from "./lib/ncaa";
 import { MenuRenderer } from "./layouts/MenuRenderer";
 import gameCardsLayout from "./layouts/scoreboardCards.layout.json";
 import type { LayoutDocument } from "./layouts/types";
+import { RankingsPanel } from "./RankingsPanel";
 
 const DATA_MODE = import.meta.env.VITE_DATA_MODE || "demo";
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
@@ -123,7 +124,7 @@ export default function App() {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [showSports, setShowSports] = useState(false);
   const [showFavoritesOnly, setShowFavoritesOnly] = useState(false);
-  const [section,setSection]=useState<"scoreboard"|"teams">("scoreboard");
+  const [section,setSection]=useState<"scoreboard"|"rankings"|"teams">("scoreboard");
   const [schools,setSchools]=useState<School[]>([]);
   const [schoolQuery,setSchoolQuery]=useState("");
   const [selectedSchool,setSelectedSchool]=useState<School|null>(null);
@@ -281,7 +282,7 @@ export default function App() {
         <div className="brand-symbol"><span /><span /><span /></div>
         <span className="brand-name">COLLEGE<span> / </span>SCORES</span>
       </a>
-      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>
+      <nav className="main-nav"><button className={section==="scoreboard"?"active":""} onClick={()=>setSection("scoreboard")}><Trophy size={15}/> SCOREBOARD</button><button className={section==="rankings"?"active":""} onClick={()=>setSection("rankings")}><Trophy size={15}/> CFP TOP 25</button><button className={section==="teams"?"active":""} onClick={()=>setSection("teams")}><Users size={15}/> MY TEAMS</button></nav>
       <div className="topbar-right">
         <div className="data-indicator"><span className="data-dot" />{DATA_MODE === "demo" ? "PREVIEW DATA" : "NCAA DATA"}</div>
         <button className="icon-button theme-toggle" onClick={() => setTheme(theme === "dark" ? "light" : "dark")} aria-label="Toggle theme">
@@ -364,7 +365,7 @@ export default function App() {
             }}
             theme={theme}
           />}
-      </section> : <section className="teams-section">
+      </section> : section==="rankings" ? <RankingsPanel apiBaseUrl={API_BASE_URL}/> : <section className="teams-section">
         <div className="section-heading">
           <div><div className="eyebrow"><span className="eyebrow-line"/> YOUR COLLEGE TEAMS</div><h2>Team schedule<span className="heading-period">.</span></h2></div>
           <label className="search-box team-search"><Search size={16}/><input value={schoolQuery} onChange={e=>setSchoolQuery(e.target.value)} placeholder="Search any college"/></label>
