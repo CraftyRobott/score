@@ -57,12 +57,12 @@ async function rankingsHistoryResponse(year: number, week: number, origin: strin
   const base = "https://sports.core.api.espn.com/v2/sports/football/leagues/college-football";
   const toPoll = (poll: Record<string, any>) => {
     const descriptor = `${poll.type || ""} ${poll.name || ""} ${poll.shortName || ""}`.toLowerCase();
-    if (!/\\bap\\b|associated press|cfp|college football playoff|playoff committee/.test(descriptor)) return null;
-    const type = /\\bap\\b|associated press/.test(descriptor) ? "ap" : "cfp";
+    if (!/\bap\b|associated press|cfp|college football playoff|playoff committee/.test(descriptor)) return null;
+    const type = /\bap\b|associated press/.test(descriptor) ? "ap" : "cfp";
     const ranks = (Array.isArray(poll.ranks) ? poll.ranks : []).map((entry: Record<string, any>) => {
       const teamRef = entry.team?.$ref || "";
-      const teamId = String(entry.team?.id || teamRef.match(/\\/teams\\/(\\d+)/)?.[1] || "");
-      const team = entry.team && typeof entry.team === "object" ? entry.team : {};
+      const teamId = String(entry.team?.id || teamRef.split("/teams/")[1]?.split(/[/?]/)[0] || "");
+      const team = teamsById[teamId] || (entry.team && typeof entry.team === "object" ? entry.team : {});
       return {
         rank: Number(entry.current ?? entry.rank),
         team: {
@@ -81,6 +81,20 @@ async function rankingsHistoryResponse(year: number, week: number, origin: strin
   try {
     let polls: Array<{type:string;name:string;ranks:any[]}> = [];
     let coreError = "";
+    const teamsById: Record<string, Record<string, any>> = {};
+    try {
+      const teamResponse = await fetch("https://site.api.espn.com/apis/site/v2/sports/football/college-football/teams?limit=500", { headers });
+      if (teamResponse.ok) {
+        const teamPayload = await teamResponse.json() as Record<string, any>;
+        const walkTeams = (value: any): void => {
+          if (!value || typeof value !== "object") return;
+          if (Array.isArray(value)) { value.forEach(walkTeams); return; }
+          if (value.id && (value.displayName || value.location || value.nickname)) teamsById[String(value.id)] = value;
+          Object.values(value).forEach(walkTeams);
+        };
+        walkTeams(teamPayload);
+      }
+    } catch { /* Team names can still be supplied inline by ESPN. */ }
     const indexUrl = `${base}/seasons/${year}/types/2/weeks/${week}/rankings?lang=en&region=us`;
     try {
       const indexResponse = await fetch(indexUrl, { headers });
@@ -113,7 +127,7 @@ async function rankingsHistoryResponse(year: number, week: number, origin: strin
           const sitePolls = Array.isArray(sitePayload.rankings) ? sitePayload.rankings : [];
           const matching = sitePolls.filter((poll: Record<string, any>) => Number(poll.occurrence?.number ?? poll.week) === week);
           const parsed = matching.map((poll: Record<string, any>) => {
-            const type = /\\bap\\b|associated press/i.test(`${poll.type || ""} ${poll.name || ""}`) ? "ap" :
+            const type = /\bap\b|associated press/i.test(`${poll.type || ""} ${poll.name || ""}`) ? "ap" :
               /cfp|college football playoff|playoff committee/i.test(`${poll.type || ""} ${poll.name || ""}`) ? "cfp" : null;
             if (!type) return null;
             const ranks = (Array.isArray(poll.ranks) ? poll.ranks : []).map((entry: Record<string, any>) => ({
