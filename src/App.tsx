@@ -80,6 +80,21 @@ function getTeamSchedule(raw:unknown,school:School):TeamScheduleGame[]{
  return out.sort((a,b)=>(new Date(a.date).getTime()||0)-(new Date(b.date).getTime()||0));
 }
 function fmtScheduleDate(v:string){if(!v)return "DATE TBD";const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat("en-US",{month:"short",day:"numeric",year:"numeric"}).format(d);}
+const wait = (ms:number) => new Promise(resolve => setTimeout(resolve, ms));
+async function fetchScheduleJson(url:string):Promise<unknown>{
+  let lastStatus=0;
+  for(let attempt=0;attempt<4;attempt++){
+    const response=await fetch(url);
+    if(response.ok)return response.json();
+    lastStatus=response.status;
+    // The upstream NCAA provider intermittently returns 428/429 during
+    // multi-division season scans. Back off before retrying those responses.
+    if(![408,428,429,500,502,503,504].includes(response.status)||attempt===3)
+      throw new Error(`HTTP ${response.status}`);
+    await wait(700*Math.pow(2,attempt));
+  }
+  throw new Error(`HTTP ${lastStatus}`);
+}
 
 function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric" }).format(date);
@@ -182,24 +197,31 @@ export default function App() {
         // Fetch schedule indexes together, then request weekly scoreboards in
         // small parallel batches instead of making every request serially.
         const weekCounts = await Promise.all(divisions.map(async division => {
-          const response = await fetch(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(division)}/${year}`);
-          if (!response.ok) throw new Error(`${division} schedule index returned ${response.status}`);
-          const data = await response.json();
-          return { division, weeks: Array.isArray(data?.data?.schedules?.games) ? data.data.schedules.games.length : 0 };
+          const data = await fetchScheduleJson(`${API_BASE_URL}/api/schedule-alt/football/${apiDivision(division)}/${year}`);
+          return { division, weeks: Array.isArray((data as any)?.data?.schedules?.games) ? (data as any).data.schedules.games.length : 0 };
         }));
         const maxWeeks = Math.max(0, ...weekCounts.map(x => x.weeks));
+        const failures:string[]=[];
+        // Keep upstream traffic below its published request limit. Two requests
+        // at a time, with a short pause between batches, is more reliable than
+        // bursting all four divisions on every week.
         for (let week = 1; week <= maxWeeks; week++) {
-          const batch = await Promise.all(weekCounts.filter(x => week <= x.weeks).map(async ({division}) => {
-            const response = await fetch(`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`);
-            if (!response.ok) throw new Error(`Could not load ${division} football week ${week} (HTTP ${response.status})`);
-            return response.json();
-          }));
-          allGames.push(...batch);
+          const active = weekCounts.filter(x => week <= x.weeks);
+          for(let i=0;i<active.length;i+=2){
+            const batch = await Promise.all(active.slice(i,i+2).map(async ({division}) => {
+              const url=`${API_BASE_URL}/api/scoreboard/football/${apiDivision(division)}/${year}/${String(week).padStart(2, "0")}`;
+              try{return await fetchScheduleJson(url);}
+              catch(error){failures.push(`${division} week ${week}: ${error instanceof Error?error.message:"request failed"}`);return null;}
+            }));
+            allGames.push(...batch.filter(Boolean));
+            if(i+2<active.length)await wait(350);
+          }
         }
         if (cancelled) return;
         const parsed = getTeamSchedule(allGames, currentSchool);
         setTeamGames(parsed);
-        if (!parsed.length) setTeamError("The NCAA weekly scoreboards loaded across all football divisions, but no games matched this school.");
+        if(failures.length)setTeamError(`Some scoreboard requests failed after retries (${failures.slice(0,4).join("; ")}${failures.length>4?"; …":""}). The games that did load are shown below.`);
+        else if (!parsed.length) setTeamError("The NCAA weekly scoreboards loaded across all football divisions, but no games matched this school.");
       } catch (error) {
         if (!cancelled) setTeamError(error instanceof Error ? error.message : "Could not load this schedule.");
       } finally {
@@ -351,8 +373,9 @@ export default function App() {
           </div>
           <div className="team-record-strip"><div><span>GAMES PLAYED</span><strong>{teamGames.filter(g=>g.status==="final").length}</strong></div><div><span>WINS</span><strong>{teamGames.filter(g=>g.result==="W").length}</strong></div><div><span>LOSSES</span><strong>{teamGames.filter(g=>g.result==="L").length}</strong></div><div><span>UPCOMING</span><strong>{teamGames.filter(g=>g.status==="upcoming").length}</strong></div></div>
           <div className="team-schedule-title"><h3>{sports.find(s=>s.id===teamSport)?.label} / ALL DIVISIONS</h3><span>SEASON {new Date().getFullYear()}</span></div>
-          {teamLoading?<div className="empty-state"><div className="loader"/><strong>Loading team schedule</strong><span>Fetching season games…</span></div>:teamError?<div className="empty-state"><CalendarDays size={24}/><strong>Schedule unavailable</strong><span>{teamError}</span></div>:
-          <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small></div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div>}
+          {teamLoading?<div className="empty-state"><div className="loader"/><strong>Loading team schedule</strong><span>Fetching season games…</span></div>:teamError&&!teamGames.length?<div className="empty-state"><CalendarDays size={24}/><strong>Schedule unavailable</strong><span>{teamError}</span></div>:<>
+          {teamError&&<div className="schedule-warning"><strong>Schedule partially loaded</strong><span>{teamError}</span></div>}
+          <div className="team-schedule-list">{teamGames.map(g=><div className="team-schedule-game" key={g.id}><div className="schedule-date">{fmtScheduleDate(g.date)}<small>{g.home?"HOME":"AWAY"}</small></div><div className="schedule-opponent"><div className="opponent-mark">{g.opponent.slice(0,3).toUpperCase()}</div><div><strong>{g.home?"vs.":"at"} {g.opponent}</strong><small>{g.status.toUpperCase()}</small></div></div><div className={`schedule-result ${g.result==="W"?"win":g.result==="L"?"loss":""}`}>{g.result&&<b>{g.result}</b>}{g.score}</div></div>)}</div></>}
         </>}
       </section>}
 
